@@ -1,0 +1,12 @@
+import java.time.Instant;
+import java.util.Optional;
+
+public interface SessionRepository {
+    Session save(Session session);
+
+    Optional<Session> findValidBySessionHash(String sessionHash);
+
+    void extendIdleExpiration(String sessionHash, Instant newIdleExpiresAt);
+
+    void deleteBySessionHash(String sessionHash);
+}
