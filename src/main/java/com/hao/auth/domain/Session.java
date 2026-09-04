@@ -1,3 +1,5 @@
+package com.hao.auth.domain;
+
 import java.time.Instant;
 
 public class Session {

@@ -1,3 +1,7 @@
+package com.hao.auth.repository;
+
+import com.hao.auth.domain.User;
+
 import java.util.Optional;
 
 public interface UserRepository {

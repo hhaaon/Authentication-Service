@@ -1,3 +1,5 @@
+package com.hao.auth.domain;
+
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

@@ -1,3 +1,7 @@
+package com.hao.auth.repository;
+
+import com.hao.auth.domain.Session;
+
 import java.time.Instant;
 import java.util.Optional;
 

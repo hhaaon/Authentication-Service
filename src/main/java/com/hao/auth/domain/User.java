@@ -1,3 +1,5 @@
+package com.hao.auth.domain;
+
 public class User {
     private final Long id;
     private final String email;
@@ -25,7 +27,7 @@ public class User {
         return email;
     }
 
-    public  String getPasswordHash(){
+    public  String passwordHash(){
         return passwordHash;
     }
 }
