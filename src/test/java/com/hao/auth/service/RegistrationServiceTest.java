@@ -9,43 +9,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-final class FakePasswordHasher implements PasswordHasher {
 
-    @Override
-    public String hash(String password) {
-        return "hashed:" + password;
-    }
-
-    @Override
-    public boolean matches(String password, String passwordHash) {
-        return ("hashed:" + password).equals(passwordHash);
-    }
-}
-
-final class FakeUserRepository implements UserRepository {
-
-    private User savedUser;
-
-    @Override
-    public User save(User user) {
-        this.savedUser = user;
-
-        return new User(
-                1L,
-                user.email(),
-                user.passwordHash()
-        );
-    }
-
-    @Override
-    public Optional<User> findByEmail(String email) {
-        return Optional.empty();
-    }
-
-    public User savedUser() {
-        return savedUser;
-    }
-}
 
 public class RegistrationServiceTest {
     @Test
