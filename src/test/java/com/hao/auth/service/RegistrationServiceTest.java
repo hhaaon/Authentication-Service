@@ -1,11 +1,9 @@
 package com.hao.auth.service;
 
 import com.hao.auth.domain.User;
-import com.hao.auth.repository.UserRepository;
-import com.hao.auth.security.PasswordHasher;
+
 import org.junit.jupiter.api.Test;
 
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

@@ -1,10 +1,17 @@
 package com.hao.auth.service;
 
+import com.hao.auth.domain.Session;
 import com.hao.auth.domain.User;
+import com.hao.auth.repository.SessionRepository;
 import com.hao.auth.repository.UserRepository;
 import com.hao.auth.security.PasswordHasher;
+import com.hao.auth.security.SessionIdGenerator;
+import com.hao.auth.security.SessionIdHasher;
 import com.hao.auth.service.InvalidCredentialsException;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -12,18 +19,34 @@ import java.util.Optional;
         private final UserRepository userRepository;
         private final PasswordHasher passwordHasher;
         private final String dummyPasswordHash;
+        private final SessionRepository sessionRepository;
+        private final SessionIdGenerator sessionIdGenerator;
+        private final SessionIdHasher sessionIdHasher;
+        private final Clock clock;
+        private static final Duration IDLE_TIMEOUT =
+                Duration.ofMinutes(30);
+        private static final Duration ABSOLUTE_LIFETIME =
+                Duration.ofHours(8);
 
         public LoginService (
                 UserRepository userRepository,
-                PasswordHasher passwordHasher
+                PasswordHasher passwordHasher,
+                SessionRepository sessionRepository,
+                SessionIdGenerator sessionIdGenerator,
+                SessionIdHasher sessionIdHasher,
+                Clock clock
         ) {
             this.userRepository = userRepository;
             this.passwordHasher = passwordHasher;
             this.dummyPasswordHash =
                     passwordHasher.hash("dummy-password-for-timing");
+            this.sessionRepository = sessionRepository;
+            this.sessionIdGenerator = sessionIdGenerator;
+            this.sessionIdHasher = sessionIdHasher;
+            this.clock = clock;
         }
 
-        public User authenticate(String email, String password) {
+        public LoginResult authenticate(String email, String password) {
 
             if (email == null || email.isBlank()) {
                 throw new IllegalArgumentException("email is required");
@@ -56,6 +79,25 @@ import java.util.Optional;
                 throw new InvalidCredentialsException();
             }
 
-            return user;
+            Instant now = clock.instant();
+
+            String rawSessionId = sessionIdGenerator.generate();
+
+            String sessionHash = sessionIdHasher.hash(rawSessionId);
+
+            Session session = new Session(
+                    sessionHash,
+                    user.id(),
+                    now,
+                    now.plus(IDLE_TIMEOUT),
+                    now.plus(ABSOLUTE_LIFETIME)
+            );
+
+            sessionRepository.save(session);
+
+            return new LoginResult(
+                    user,
+                    rawSessionId
+            );
         }
 }

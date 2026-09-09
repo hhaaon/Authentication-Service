@@ -10,7 +10,7 @@ public interface SessionRepository {
 
     Optional<Session> findValidBySessionHash(String sessionHash);
 
-    void extendIdleExpiration(String sessionHash, Instant newIdleExpiresAt);
+    void updateIdleExpiration(String sessionHash, Instant newIdleExpiresAt);
 
     void deleteBySessionHash(String sessionHash);
 }

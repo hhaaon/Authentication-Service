@@ -1,8 +1,5 @@
-package com.hao.auth.service;
+package com.hao.auth.security;
 
-import com.hao.auth.security.Argon2PasswordHasher;
-import com.hao.auth.security.PasswordHasher;
-import com.sun.source.tree.AssertTree;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

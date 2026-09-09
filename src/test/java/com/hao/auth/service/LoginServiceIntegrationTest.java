@@ -1,11 +1,13 @@
 package com.hao.auth.service;
 
 import com.hao.auth.config.DatabaseConfig;
+import com.hao.auth.domain.Session;
 import com.hao.auth.domain.User;
+import com.hao.auth.repository.JdbcSessionRepository;
 import com.hao.auth.repository.JdbcUserRepository;
+import com.hao.auth.repository.SessionRepository;
 import com.hao.auth.repository.UserRepository;
-import com.hao.auth.security.Argon2PasswordHasher;
-import com.hao.auth.security.PasswordHasher;
+import com.hao.auth.security.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -13,14 +15,18 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Clock;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class LoginServiceIntegrationTest {
     private DataSource dataSource;
     private UserRepository userRepository;
     private PasswordHasher passwordHasher;
+    private SessionRepository sessionRepository;
+    private SessionIdGenerator sessionIdGenerator;
+    private SessionIdHasher sessionIdHasher;
+    private Clock clock;
     private RegistrationService registrationService;
     private LoginService loginService;
 
@@ -46,12 +52,22 @@ public class LoginServiceIntegrationTest {
 
         userRepository = new JdbcUserRepository(dataSource);
         passwordHasher = new Argon2PasswordHasher();
+        sessionRepository = new JdbcSessionRepository(dataSource);
+        sessionIdGenerator = new SecureSessionIdGenerator();
+        sessionIdHasher = new Sha256SessionIdHasher();
+        clock = Clock.systemUTC();
 
         registrationService =
                 new RegistrationService(userRepository, passwordHasher);
 
-        loginService =
-                new LoginService(userRepository, passwordHasher);
+        loginService = new LoginService(
+                userRepository,
+                passwordHasher,
+                sessionRepository,
+                sessionIdGenerator,
+                sessionIdHasher,
+                clock
+        );
     }
 
     @Test
@@ -63,15 +79,30 @@ public class LoginServiceIntegrationTest {
         );
 
         //act
-        User authenticated = loginService.authenticate(
+        LoginResult result = loginService.authenticate(
                 "    Alice@example.com   ",
                 "secret123"
         );
 
+        String sessionHash =
+                sessionIdHasher.hash(result.rawSessionId());
+
+        Session storedSession = sessionRepository
+                .findValidBySessionHash(sessionHash)
+                        .orElseThrow();
+
         //assert
-        assertNotNull(authenticated.id());
-        assertEquals(registered.id(), authenticated.id());
-        assertEquals("alice@example.com", authenticated.email());
+        assertNotNull(result.user().id());
+        assertEquals(registered.id(), result.user().id());
+        assertEquals("alice@example.com", result.user().email());
+        assertEquals(
+                result.user().id(),
+                storedSession.userId()
+        );
+        assertNotEquals(
+                result.rawSessionId(),
+                storedSession.sessionHash()
+        );
     }
 
 }
