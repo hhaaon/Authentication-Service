@@ -16,6 +16,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Clock;
+import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -45,7 +46,7 @@ public class LoginServiceIntegrationTest {
                 """;
         try (
                 Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement();
+                Statement statement = connection.createStatement()
         ){
             statement.execute(sql);
         }
@@ -87,8 +88,13 @@ public class LoginServiceIntegrationTest {
         String sessionHash =
                 sessionIdHasher.hash(result.rawSessionId());
 
+        Instant now =
+                Instant.parse("2026-09-08T10:00:00Z");
+
         Session storedSession = sessionRepository
-                .findValidBySessionHash(sessionHash)
+                .findValidBySessionHash(
+                        sessionHash,
+                        now)
                         .orElseThrow();
 
         //assert

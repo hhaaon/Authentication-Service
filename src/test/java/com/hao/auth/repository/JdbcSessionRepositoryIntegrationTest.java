@@ -8,12 +8,10 @@ import org.junit.jupiter.api.Test;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.OffsetDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -23,23 +21,6 @@ public class JdbcSessionRepositoryIntegrationTest {
     private DataSource dataSource;
     private SessionRepository sessionRepository;
     private UserRepository userRepository;
-
-    private Instant databaseNow() throws SQLException {
-        String sql = "SELECT CURRENT_TIMESTAMP";
-
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement();
-                ResultSet resultSet = statement.executeQuery(sql);
-                )
-        {
-            resultSet.next();
-
-            return resultSet
-                    .getObject(1, OffsetDateTime.class)
-                    .toInstant();
-        }
-    }
 
     @BeforeEach
     void setUp() throws SQLException {
@@ -77,7 +58,8 @@ public class JdbcSessionRepositoryIntegrationTest {
                 )
         );
 
-        Instant now = databaseNow();
+        Instant now =
+                Instant.parse("2026-09-08T10:00:00Z");
 
 
         Session session = new Session(
@@ -92,7 +74,10 @@ public class JdbcSessionRepositoryIntegrationTest {
         sessionRepository.save(session);
 
         Session found = sessionRepository
-                .findValidBySessionHash(session.sessionHash())
+                .findValidBySessionHash(
+                        session.sessionHash(),
+                        now
+                )
                 .orElseThrow();
 
         //assert
@@ -114,7 +99,8 @@ public class JdbcSessionRepositoryIntegrationTest {
                 )
         );
 
-        Instant now = databaseNow();
+        Instant now =
+                Instant.parse("2026-09-08T10:00:00Z");
 
         Session session = new Session(
                 "a".repeat(64),
@@ -128,8 +114,10 @@ public class JdbcSessionRepositoryIntegrationTest {
 
         //act
         Optional<Session> result =
-                sessionRepository.findValidBySessionHash(
-                        session.sessionHash()
+                sessionRepository.
+                        findValidBySessionHash(
+                                session.sessionHash(),
+                                now
                 );
 
         //assert
@@ -149,7 +137,8 @@ public class JdbcSessionRepositoryIntegrationTest {
                 )
         );
 
-        Instant now = databaseNow();
+        Instant now =
+                Instant.parse("2026-09-08T10:00:00Z");
 
         Session session = new Session(
                 "b".repeat(64),
@@ -173,8 +162,10 @@ public class JdbcSessionRepositoryIntegrationTest {
         );
 
         Session found = sessionRepository
-                .findValidBySessionHash(session.sessionHash())
-                .orElseThrow();
+                .findValidBySessionHash(
+                        session.sessionHash(),
+                        now
+                ).orElseThrow();
 
         // assert
         assertEquals(newIdleExpiresAt, found.idleExpiresAt());
@@ -197,7 +188,8 @@ public class JdbcSessionRepositoryIntegrationTest {
                 )
         );
 
-        Instant now = databaseNow();
+        Instant now =
+                Instant.parse("2026-09-08T10:00:00Z");
 
         Session session = new Session(
                 "c".repeat(64),
@@ -215,9 +207,11 @@ public class JdbcSessionRepositoryIntegrationTest {
         );
 
         Optional<Session> afterFirstDelete =
-                sessionRepository.findValidBySessionHash(
-                        session.sessionHash()
-                );
+                sessionRepository
+                        .findValidBySessionHash(
+                                session.sessionHash(),
+                                now
+                        );
 
         // second delete should still succeed
         sessionRepository.deleteBySessionHash(
@@ -226,5 +220,62 @@ public class JdbcSessionRepositoryIntegrationTest {
 
         // assert
         assertTrue(afterFirstDelete.isEmpty());
+    }
+
+    @Test
+    void updateIdleExpiration_staleUpdate_doesNotMoveExpirationBackward()
+            throws SQLException {
+
+        // arrange
+        User user = userRepository.save(
+                new User(
+                        null,
+                        "alice@example.com",
+                        "fake-hash"
+                )
+        );
+
+        Instant now = Instant.parse("2026-09-10T10:00:00Z");
+
+        Session session = new Session(
+                "d".repeat(64),
+                user.id(),
+                now,
+                now.plus(Duration.ofMinutes(30)),   // 10:30
+                now.plus(Duration.ofHours(8))       // 18:00
+        );
+
+        sessionRepository.save(session);
+
+        Instant newerExpiration =
+                now.plus(Duration.ofMinutes(41));   // 10:41
+
+        Instant staleExpiration =
+                now.plus(Duration.ofMinutes(40));   // 10:40
+
+        // act
+        sessionRepository.updateIdleExpiration(
+                session.sessionHash(),
+                newerExpiration
+        );
+
+        // simulate an older concurrent request writing afterward
+        sessionRepository.updateIdleExpiration(
+                session.sessionHash(),
+                staleExpiration
+        );
+
+        Session found = sessionRepository
+                .findValidBySessionHash(
+                        session.sessionHash(),
+                        now
+                )
+                .orElseThrow();
+
+        // assert
+        assertEquals(
+                newerExpiration,
+                found.idleExpiresAt()
+        );
     }
 }

@@ -8,7 +8,7 @@ import java.util.Optional;
 public interface SessionRepository {
     Session save(Session session);
 
-    Optional<Session> findValidBySessionHash(String sessionHash);
+    Optional<Session> findValidBySessionHash(String sessionHash, Instant now);
 
     void updateIdleExpiration(String sessionHash, Instant newIdleExpiresAt);
 

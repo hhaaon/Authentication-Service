@@ -8,6 +8,14 @@ import java.util.Optional;
 
 public class FakeSessionRepository implements SessionRepository {
     private Session savedSession;
+    private Session sessionToFind;
+
+    private String updatedSessionHash;
+    private Instant updatedIdleExpireAt;
+
+    void setSessionToFind(Session session) {
+        this.sessionToFind = session;
+    }
 
     @Override
     public Session save(Session session) {
@@ -16,9 +24,11 @@ public class FakeSessionRepository implements SessionRepository {
     }
 
     @Override
-    public Optional<Session> findValidBySessionHash(String sessionHash) {
-
-        return Optional.empty();
+    public Optional<Session> findValidBySessionHash(
+            String sessionHash,
+            Instant now
+    ) {
+        return Optional.ofNullable(sessionToFind);
     }
 
     @Override
@@ -26,7 +36,20 @@ public class FakeSessionRepository implements SessionRepository {
     }
 
     @Override
-    public void updateIdleExpiration(String sessionHash, Instant newIdleExpiresAt) {
+    public void updateIdleExpiration(
+            String sessionHash,
+            Instant newIdleExpiresAt
+    ) {
+        this.updatedSessionHash = sessionHash;
+        this.updatedIdleExpireAt = newIdleExpiresAt;
+    }
+
+    String updatedSessionHash() {
+        return updatedSessionHash;
+    }
+
+    Instant updatedIdleExpiresAt() {
+        return updatedIdleExpireAt;
     }
 
     Session savedSession() {

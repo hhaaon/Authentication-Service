@@ -62,7 +62,10 @@ public class JdbcSessionRepository implements SessionRepository{
     }
 
     @Override
-    public Optional<Session> findValidBySessionHash(String sessionHash) {
+    public Optional<Session> findValidBySessionHash(
+            String sessionHash,
+            Instant now
+            ) {
         String sql = """
                 SELECT
                     session_hash,
@@ -72,8 +75,8 @@ public class JdbcSessionRepository implements SessionRepository{
                     absolute_expires_at
                 FROM sessions
                 WHERE session_hash = ?
-                    AND idle_expires_at > CURRENT_TIMESTAMP
-                    AND absolute_expires_at > CURRENT_TIMESTAMP;
+                    AND idle_expires_at > ?
+                    AND absolute_expires_at > ?;
                 """;
 
         try (
@@ -81,6 +84,16 @@ public class JdbcSessionRepository implements SessionRepository{
                 PreparedStatement statement = connection.prepareStatement(sql);
                 ){
             statement.setString(1, sessionHash);
+
+            statement.setObject(
+                    2,
+                    now.atOffset(ZoneOffset.UTC)
+            );
+
+            statement.setObject(
+                    3,
+                    now.atOffset(ZoneOffset.UTC)
+            );
 
             try (ResultSet resultSet = statement.executeQuery()){
                 if (!resultSet.next()) {
@@ -119,7 +132,8 @@ public class JdbcSessionRepository implements SessionRepository{
     ) {
         String sql = """
                 UPDATE sessions
-                SET idle_expires_at = ?
+                SET idle_expires_at = 
+                    GREATEST(idle_expires_at, ?)
                 WHERE session_hash = ?;
                 """;
 
