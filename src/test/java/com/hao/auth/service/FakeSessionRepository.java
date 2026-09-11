@@ -9,6 +9,7 @@ import java.util.Optional;
 public class FakeSessionRepository implements SessionRepository {
     private Session savedSession;
     private Session sessionToFind;
+    private String deletedSessionHash;
 
     private String updatedSessionHash;
     private Instant updatedIdleExpireAt;
@@ -33,6 +34,7 @@ public class FakeSessionRepository implements SessionRepository {
 
     @Override
     public void deleteBySessionHash(String sessionHash) {
+        this.deletedSessionHash = sessionHash;
     }
 
     @Override
@@ -54,5 +56,9 @@ public class FakeSessionRepository implements SessionRepository {
 
     Session savedSession() {
         return savedSession;
+    }
+
+    String deletedSessionHash() {
+        return deletedSessionHash;
     }
 }
