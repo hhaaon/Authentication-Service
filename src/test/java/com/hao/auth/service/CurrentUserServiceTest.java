@@ -17,8 +17,6 @@ class CurrentUserServiceTest {
         FakeSessionAuthenticator sessionAuthenticator =
                 new FakeSessionAuthenticator();
 
-        sessionAuthenticator.setUserId(1L);
-
         FakeUserRepository userRepository =
                 new FakeUserRepository();
 
@@ -57,8 +55,6 @@ class CurrentUserServiceTest {
         FakeSessionAuthenticator sessionAuthenticator =
                 new FakeSessionAuthenticator();
 
-        sessionAuthenticator.setUserId(1L);
-
         FakeUserRepository userRepository =
                 new FakeUserRepository();
 
@@ -80,19 +76,17 @@ class CurrentUserServiceTest {
     private static final class FakeSessionAuthenticator
             implements SessionAuthenticator {
 
-        private long userId;
-
-        void setUserId(long userId) {
-            this.userId = userId;
-        }
-
         @Override
         public AuthenticatedSession authenticate(
                 String rawSessionId
         ) {
+            if (!"raw-session-id".equals(rawSessionId)) {
+                throw new UnauthenticatedException();
+            }
+
             return new AuthenticatedSession(
-                    userId,
-                    "hashed:csrf-token"
+                    1L,
+                    "hashed:raw-csrf-token"
             );
         }
     }

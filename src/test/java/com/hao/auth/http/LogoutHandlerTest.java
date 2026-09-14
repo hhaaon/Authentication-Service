@@ -3,27 +3,33 @@ package com.hao.auth.http;
 import com.hao.auth.domain.Session;
 import com.hao.auth.repository.SessionRepository;
 import com.hao.auth.security.SecureTokenHasher;
+import com.hao.auth.service.AuthenticatedSession;
+import com.hao.auth.service.CsrfVerifier;
 import com.hao.auth.service.LogoutService;
+import com.hao.auth.service.SessionAuthenticator;
+import com.hao.auth.service.UnauthenticatedException;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LogoutHandlerTest {
 
     @Test
-    void handle_nonPostRequest_returns405AndAllowPost()
-            throws IOException {
-
+    void handle_nonPostRequest_returns405AndAllowPost() throws Exception {
         FakeSessionRepository sessionRepository =
                 new FakeSessionRepository();
 
         LogoutHandler handler =
-                createHandler(sessionRepository);
+                createHandler(
+                        sessionRepository,
+                        new FakeSessionAuthenticator()
+                );
 
         FakeHttpExchange exchange =
                 new FakeHttpExchange(
@@ -40,25 +46,84 @@ class LogoutHandlerTest {
 
         assertEquals(
                 "POST",
-                exchange
-                        .getResponseHeaders()
+                exchange.getResponseHeaders()
                         .getFirst("Allow")
         );
 
         assertNull(
-                sessionRepository.deletedSessionHash()
+                sessionRepository.deletedSessionHash
         );
     }
 
     @Test
-    void handle_validSessionCookie_logsOutClearsCookieAndReturns204()
-            throws IOException {
+    void handle_missingSessionCookie_returns204AndClearsBothCookies()
+            throws Exception {
 
         FakeSessionRepository sessionRepository =
                 new FakeSessionRepository();
 
         LogoutHandler handler =
-                createHandler(sessionRepository);
+                createHandler(
+                        sessionRepository,
+                        new FakeSessionAuthenticator()
+                );
+
+        FakeHttpExchange exchange =
+                new FakeHttpExchange(
+                        "POST",
+                        ""
+                );
+
+        handler.handle(exchange);
+
+        assertEquals(
+                204,
+                exchange.responseStatus()
+        );
+
+        assertNull(
+                sessionRepository.deletedSessionHash
+        );
+
+        List<String> cookies =
+                exchange.getResponseHeaders()
+                        .get("Set-Cookie");
+
+        assertEquals(
+                2,
+                cookies.size()
+        );
+
+        assertTrue(
+                cookies.contains(
+                        "session=; Max-Age=0; HttpOnly; Secure; SameSite=Lax; Path=/"
+                )
+        );
+
+        assertTrue(
+                cookies.contains(
+                        "csrf=; Max-Age=0; Secure; SameSite=Lax; Path=/"
+                )
+        );
+    }
+
+    @Test
+    void handle_invalidSession_returns204AndClearsBothCookies()
+            throws Exception {
+
+        FakeSessionRepository sessionRepository =
+                new FakeSessionRepository();
+
+        FakeSessionAuthenticator authenticator =
+                new FakeSessionAuthenticator();
+
+        authenticator.authenticated = false;
+
+        LogoutHandler handler =
+                createHandler(
+                        sessionRepository,
+                        authenticator
+                );
 
         FakeHttpExchange exchange =
                 new FakeHttpExchange(
@@ -68,7 +133,168 @@ class LogoutHandlerTest {
 
         exchange.getRequestHeaders().add(
                 "Cookie",
-                "theme=dark; session=raw-session-id; language=en"
+                "session=invalid-session"
+        );
+
+        handler.handle(exchange);
+
+        assertEquals(
+                204,
+                exchange.responseStatus()
+        );
+
+        assertNull(
+                sessionRepository.deletedSessionHash
+        );
+
+        List<String> cookies =
+                exchange.getResponseHeaders()
+                        .get("Set-Cookie");
+
+        assertEquals(
+                2,
+                cookies.size()
+        );
+
+        assertTrue(
+                cookies.contains(
+                        "session=; Max-Age=0; HttpOnly; Secure; SameSite=Lax; Path=/"
+                )
+        );
+
+        assertTrue(
+                cookies.contains(
+                        "csrf=; Max-Age=0; Secure; SameSite=Lax; Path=/"
+                )
+        );
+    }
+
+    @Test
+    void handle_validSessionMissingCsrf_returns403AndDoesNotLogout()
+            throws Exception {
+
+        FakeSessionRepository sessionRepository =
+                new FakeSessionRepository();
+
+        LogoutHandler handler =
+                createHandler(
+                        sessionRepository,
+                        new FakeSessionAuthenticator()
+                );
+
+        FakeHttpExchange exchange =
+                new FakeHttpExchange(
+                        "POST",
+                        ""
+                );
+
+        exchange.getRequestHeaders().add(
+                "Cookie",
+                "session=raw-session-id"
+        );
+
+        handler.handle(exchange);
+
+        assertEquals(
+                403,
+                exchange.responseStatus()
+        );
+
+        assertNull(
+                sessionRepository.deletedSessionHash
+        );
+
+        List<String> cookies =
+                exchange.getResponseHeaders()
+                        .getOrDefault(
+                                "Set-Cookie",
+                                List.of()
+                        );
+
+        assertTrue(
+                cookies.isEmpty()
+        );
+    }
+
+    @Test
+    void handle_validSessionWrongCsrf_returns403AndDoesNotLogout()
+            throws Exception {
+
+        FakeSessionRepository sessionRepository =
+                new FakeSessionRepository();
+
+        LogoutHandler handler =
+                createHandler(
+                        sessionRepository,
+                        new FakeSessionAuthenticator()
+                );
+
+        FakeHttpExchange exchange =
+                new FakeHttpExchange(
+                        "POST",
+                        ""
+                );
+
+        exchange.getRequestHeaders().add(
+                "Cookie",
+                "session=raw-session-id"
+        );
+
+        exchange.getRequestHeaders().add(
+                "X-CSRF-Token",
+                "wrong-csrf-token"
+        );
+
+        handler.handle(exchange);
+
+        assertEquals(
+                403,
+                exchange.responseStatus()
+        );
+
+        assertNull(
+                sessionRepository.deletedSessionHash
+        );
+
+        List<String> cookies =
+                exchange.getResponseHeaders()
+                        .getOrDefault(
+                                "Set-Cookie",
+                                List.of()
+                        );
+
+        assertTrue(
+                cookies.isEmpty()
+        );
+    }
+
+    @Test
+    void handle_validSessionAndCsrf_logsOutClearsCookiesAndReturns204()
+            throws Exception {
+
+        FakeSessionRepository sessionRepository =
+                new FakeSessionRepository();
+
+        LogoutHandler handler =
+                createHandler(
+                        sessionRepository,
+                        new FakeSessionAuthenticator()
+                );
+
+        FakeHttpExchange exchange =
+                new FakeHttpExchange(
+                        "POST",
+                        ""
+                );
+
+        exchange.getRequestHeaders().add(
+                "Cookie",
+                "session=raw-session-id"
+        );
+
+        exchange.getRequestHeaders().add(
+                "X-CSRF-Token",
+                "raw-csrf-token"
         );
 
         handler.handle(exchange);
@@ -80,67 +306,98 @@ class LogoutHandlerTest {
 
         assertEquals(
                 "hashed:raw-session-id",
-                sessionRepository.deletedSessionHash()
+                sessionRepository.deletedSessionHash
         );
+
+        List<String> cookies =
+                exchange.getResponseHeaders()
+                        .get("Set-Cookie");
 
         assertEquals(
-                "session=; Max-Age=0; HttpOnly; Secure; SameSite=Lax; Path=/",
-                exchange
-                        .getResponseHeaders()
-                        .getFirst("Set-Cookie")
-        );
-    }
-
-    @Test
-    void handle_missingSessionCookie_clearsCookieAndReturns204()
-            throws IOException {
-
-        FakeSessionRepository sessionRepository =
-                new FakeSessionRepository();
-
-        LogoutHandler handler =
-                createHandler(sessionRepository);
-
-        FakeHttpExchange exchange =
-                new FakeHttpExchange(
-                        "POST",
-                        ""
-                );
-
-        handler.handle(exchange);
-
-        assertEquals(
-                204,
-                exchange.responseStatus()
+                2,
+                cookies.size()
         );
 
-        assertNull(
-                sessionRepository.deletedSessionHash()
+        assertTrue(
+                cookies.contains(
+                        "session=; Max-Age=0; HttpOnly; Secure; SameSite=Lax; Path=/"
+                )
         );
 
-        assertEquals(
-                "session=; Max-Age=0; HttpOnly; Secure; SameSite=Lax; Path=/",
-                exchange
-                        .getResponseHeaders()
-                        .getFirst("Set-Cookie")
+        assertTrue(
+                cookies.contains(
+                        "csrf=; Max-Age=0; Secure; SameSite=Lax; Path=/"
+                )
         );
     }
 
     private LogoutHandler createHandler(
-            FakeSessionRepository sessionRepository
+            FakeSessionRepository sessionRepository,
+            SessionAuthenticator sessionAuthenticator
     ) {
-        SecureTokenHasher secureTokenHasher =
+        SecureTokenHasher tokenHasher =
                 new FakeSecureTokenHasher();
+
+        CsrfVerifier csrfVerifier =
+                new CsrfVerifier(
+                        tokenHasher
+                );
 
         LogoutService logoutService =
                 new LogoutService(
                         sessionRepository,
-                        secureTokenHasher
+                        tokenHasher
                 );
 
         return new LogoutHandler(
+                sessionAuthenticator,
+                csrfVerifier,
                 logoutService
         );
+    }
+
+    private static final class FakeSessionAuthenticator
+            implements SessionAuthenticator {
+
+        private boolean authenticated = true;
+
+        @Override
+        public AuthenticatedSession authenticate(
+                String rawSessionId
+        ) {
+            if (!authenticated) {
+                throw new UnauthenticatedException();
+            }
+
+            if (!"raw-session-id".equals(rawSessionId)) {
+                throw new UnauthenticatedException();
+            }
+
+            return new AuthenticatedSession(
+                    1L,
+                    "hashed:raw-csrf-token"
+            );
+        }
+    }
+
+    private static final class FakeSecureTokenHasher
+            implements SecureTokenHasher {
+
+        @Override
+        public String hash(
+                String rawToken
+        ) {
+            return "hashed:" + rawToken;
+        }
+
+        @Override
+        public boolean matches(
+                String rawToken,
+                String tokenHash
+        ) {
+            return hash(rawToken)
+                    .equals(tokenHash);
+        }
     }
 
     private static final class FakeSessionRepository
@@ -149,7 +406,9 @@ class LogoutHandlerTest {
         private String deletedSessionHash;
 
         @Override
-        public Session save(Session session) {
+        public Session save(
+                Session session
+        ) {
             return session;
         }
 
@@ -172,31 +431,8 @@ class LogoutHandlerTest {
         public void deleteBySessionHash(
                 String sessionHash
         ) {
-            this.deletedSessionHash =
+            deletedSessionHash =
                     sessionHash;
-        }
-
-        String deletedSessionHash() {
-            return deletedSessionHash;
-        }
-    }
-
-    private static final class FakeSecureTokenHasher
-            implements SecureTokenHasher {
-
-        @Override
-        public String hash(
-                String rawToken
-        ) {
-            return "hashed:" + rawToken;
-        }
-
-        @Override
-        public boolean matches(
-                String rawToken,
-                String tokenHash
-        ) {
-            return hash(rawToken).equals(tokenHash);
         }
     }
 }
