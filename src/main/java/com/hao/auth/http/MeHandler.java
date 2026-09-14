@@ -1,22 +1,28 @@
 package com.hao.auth.http;
 
-import com.hao.auth.service.SessionAuthenticationService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hao.auth.service.CurrentUser;
+import com.hao.auth.service.CurrentUserService;
 import com.hao.auth.service.UnauthenticatedException;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.util.Optional;
 
 public class MeHandler  implements HttpHandler {
-    private final SessionAuthenticationService
-        sessionAuthenticationService;
+    private final CurrentUserService
+            currentUserService;
+    private final ObjectMapper
+            objectMapper;
 
     public MeHandler(
-            SessionAuthenticationService sessionAuthenticationService
+            CurrentUserService currentUserService,
+            ObjectMapper objectMapper
     ) {
-        this.sessionAuthenticationService =
-                sessionAuthenticationService;
+        this.currentUserService = currentUserService;
+        this.objectMapper = objectMapper;
     }
 
     @Override
@@ -35,15 +41,32 @@ public class MeHandler  implements HttpHandler {
             return;
         }
 
-        long userId;
+        CurrentUser currentUser;
 
         try {
-            userId = sessionAuthenticationService.authenticate(rawSessionId.get());
-        } catch (UnauthenticatedException e) {
+            currentUser =
+                    currentUserService.getCurrentUser(rawSessionId.get());
+        }
+        catch (UnauthenticatedException e) {
             exchange.sendResponseHeaders(401, -1);
             return;
         }
 
-        exchange.sendResponseHeaders(200, -1);
+        byte[] body = objectMapper.writeValueAsBytes(currentUser);
+
+        exchange.getResponseHeaders().set(
+                "Content-Type",
+                "application/json"
+        );
+
+        exchange.sendResponseHeaders(
+                200,
+                body.length
+        );
+
+        try (OutputStream output =
+                     exchange.getResponseBody()){
+            output.write(body);
+        }
     }
 }

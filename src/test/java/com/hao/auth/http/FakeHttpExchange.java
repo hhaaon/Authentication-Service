@@ -30,6 +30,10 @@ final class FakeHttpExchange extends HttpExchange {
         return responseStatus;
     }
 
+    byte[] responseBodyBytes() {
+        return responseBody.toByteArray();
+    }
+
     @Override
     public String getRequestMethod() {
         return method;

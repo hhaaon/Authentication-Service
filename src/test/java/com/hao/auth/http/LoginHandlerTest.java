@@ -200,6 +200,11 @@ class LoginHandlerTest {
 
             return Optional.of(userToFind);
         }
+
+        @Override
+        public Optional<User> findById(long userId) {
+            return Optional.empty();
+        }
     }
 
     private static final class FakePasswordHasher

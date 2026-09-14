@@ -86,4 +86,26 @@ class JdbcUserRepositoryIntegrationTest {
                 () -> repository.save(second)
         );
     }
+
+    @Test
+    void findById_existingUser_returnsUser() {
+        // arrange
+        User saved = repository.save(
+                new User(
+                        null,
+                        "integration-test@example.com",
+                        "fake-password-hash"
+                )
+        );
+
+        // act
+        User found = repository
+                .findById(saved.id())
+                .orElseThrow();
+
+        // assert
+        assertEquals(saved.id(), found.id());
+        assertEquals(saved.email(), found.email());
+        assertEquals(saved.passwordHash(), found.passwordHash());
+    }
 }

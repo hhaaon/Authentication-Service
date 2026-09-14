@@ -1,24 +1,25 @@
 package com.hao.auth.http;
 
-import com.hao.auth.domain.Session;
-import com.hao.auth.repository.SessionRepository;
-import com.hao.auth.security.SessionIdHasher;
-import com.hao.auth.service.SessionAuthenticationService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hao.auth.domain.User;
+import com.hao.auth.repository.UserRepository;
+import com.hao.auth.service.CurrentUser;
+import com.hao.auth.service.CurrentUserService;
+import com.hao.auth.service.SessionAuthenticator;
+import com.hao.auth.service.UnauthenticatedException;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class MeHandlerTest {
+class MeHandlerTest {
 
     @Test
     void handle_nonGetRequest_returns405AndAllowGet()
             throws IOException {
+
         MeHandler handler = createHandler();
 
         FakeHttpExchange exchange =
@@ -45,11 +46,12 @@ public class MeHandlerTest {
     @Test
     void handle_missingSessionCookie_returns401()
             throws IOException {
+
         MeHandler handler = createHandler();
 
         FakeHttpExchange exchange =
                 new FakeHttpExchange(
-                       "GET",
+                        "GET",
                         ""
                 );
 
@@ -64,6 +66,7 @@ public class MeHandlerTest {
     @Test
     void handle_invalidSession_returns401()
             throws IOException {
+
         MeHandler handler = createHandler();
 
         FakeHttpExchange exchange =
@@ -74,7 +77,7 @@ public class MeHandlerTest {
 
         exchange.getRequestHeaders().add(
                 "Cookie",
-                "theme=dark; session=123; language=en"
+                "session=invalid-session-id"
         );
 
         handler.handle(exchange);
@@ -86,9 +89,14 @@ public class MeHandlerTest {
     }
 
     @Test
-    void handle_validSession_returns200()
+    void handle_validSession_returns200AndCurrentUserJson()
             throws IOException {
-        MeHandler handler = createHandler();
+
+        ObjectMapper objectMapper =
+                new ObjectMapper();
+
+        MeHandler handler =
+                createHandler(objectMapper);
 
         FakeHttpExchange exchange =
                 new FakeHttpExchange(
@@ -107,96 +115,117 @@ public class MeHandlerTest {
                 200,
                 exchange.responseStatus()
         );
+
+        assertEquals(
+                "application/json",
+                exchange
+                        .getResponseHeaders()
+                        .getFirst("Content-Type")
+        );
+
+        CurrentUser response =
+                objectMapper.readValue(
+                        exchange.responseBodyBytes(),
+                        CurrentUser.class
+                );
+
+        assertEquals(
+                1L,
+                response.id()
+        );
+
+        assertEquals(
+                "alice@example.com",
+                response.email()
+        );
     }
 
     private MeHandler createHandler() {
+        return createHandler(
+                new ObjectMapper()
+        );
+    }
 
-        FakeSessionRepository sessionRepository =
-                new FakeSessionRepository();
+    private MeHandler createHandler(
+            ObjectMapper objectMapper
+    ) {
 
-        sessionRepository.setSessionToFind(
-                new Session(
-                        "hashed:raw-session-id",
+        FakeSessionAuthenticator sessionAuthenticator =
+                new FakeSessionAuthenticator();
+
+        FakeUserRepository userRepository =
+                new FakeUserRepository();
+
+        userRepository.setUserToFind(
+                new User(
                         1L,
-                        Instant.parse("2026-09-08T10:00:00Z"),
-                        Instant.parse("2026-09-08T10:30:00Z"),
-                        Instant.parse("2026-09-08T18:00:00Z")
-
+                        "alice@example.com",
+                        "hashed-password"
                 )
         );
 
-        SessionIdHasher sessionIdHasher =
-                new FakeSessionIdHasher();
-
-        Clock clock =
-                Clock.fixed(
-                        Instant.parse(
-                                "2026-09-08T10:00:00Z"
-                        ),
-                        ZoneOffset.UTC
-                );
-
-        SessionAuthenticationService
-                sessionAuthenticationService =
-                new SessionAuthenticationService(
-                        sessionRepository,
-                        sessionIdHasher,
-                        clock
+        CurrentUserService currentUserService =
+                new CurrentUserService(
+                        sessionAuthenticator,
+                        userRepository
                 );
 
         return new MeHandler(
-                sessionAuthenticationService
+                currentUserService,
+                objectMapper
         );
     }
 
-    private static final class FakeSessionRepository
-            implements SessionRepository {
-
-        private Session sessionToFind;
-
-        public void setSessionToFind(Session session) {
-            this.sessionToFind = session;
-        }
+    private static final class FakeSessionAuthenticator
+            implements SessionAuthenticator {
 
         @Override
-        public Session save(Session session) {
-            return session;
-        }
-
-        @Override
-        public Optional<Session> findValidBySessionHash(
-                String sessionHash,
-                Instant now
+        public long authenticate(
+                String rawSessionId
         ) {
-            return sessionHash.equals(sessionToFind.sessionHash())
-                    ? Optional.of(sessionToFind)
-                    : Optional.empty();
-        }
+            if (!"raw-session-id".equals(rawSessionId)) {
+                throw new UnauthenticatedException();
+            }
 
-        @Override
-        public void updateIdleExpiration(
-                String sessionHash,
-                Instant newIdleExpiresAt
-        ) {
-        }
-
-        @Override
-        public void deleteBySessionHash(
-                String sessionHash
-        ) {
-        }
-
-        public Session sessionToFind() {
-            return sessionToFind;
+            return 1L;
         }
     }
 
-    private static final class FakeSessionIdHasher
-            implements SessionIdHasher {
+    private static final class FakeUserRepository
+            implements UserRepository {
+
+        private User userToFind;
+
+        void setUserToFind(User user) {
+            this.userToFind = user;
+        }
 
         @Override
-        public String hash(String rawSessionId) {
-            return "hashed:" + rawSessionId;
+        public User save(User user) {
+            return user;
+        }
+
+        @Override
+        public Optional<User> findByEmail(
+                String email
+        ) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<User> findById(
+                long userId
+        ) {
+            if (userToFind == null) {
+                return Optional.empty();
+            }
+
+            if (userToFind.id() == null
+                    || userToFind.id() != userId) {
+                return Optional.empty();
+            }
+
+            return Optional.of(userToFind);
         }
     }
 }

@@ -43,7 +43,38 @@ public final class JdbcUserRepository implements UserRepository {
                 );
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to find user", e);
+            throw new RuntimeException("Failed to find user by email", e);
+        }
+    }
+
+    @Override
+    public Optional<User> findById(long userId) {
+        String sql = """
+                SELECT id, email, password_hash
+                FROM users
+                WHERE id = ?
+                """;
+
+        try (
+                Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql);
+        ) {
+            statement.setLong(1, userId);
+
+            try (ResultSet resultSet = statement.executeQuery()){
+                if (!resultSet.next()){
+                    return Optional.empty();
+                }
+
+                return Optional.of( new User(
+                                resultSet.getLong("id"),
+                                resultSet.getString("email"),
+                                resultSet.getString("password_hash")
+                        )
+                );
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to find user by id", e);
         }
     }
 

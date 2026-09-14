@@ -9,7 +9,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 
-public class SessionAuthenticationService {
+public class SessionAuthenticationService
+        implements SessionAuthenticator{
     private final SessionRepository sessionRepository;
     private final SessionIdHasher sessionIdHasher;
     private final Clock clock;

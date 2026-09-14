@@ -41,6 +41,19 @@ final class FakeUserRepository implements UserRepository {
         return Optional.empty();
     }
 
+    @Override
+    public Optional<User> findById(long userId) {
+        if (userToFind == null) {
+            return Optional.empty();
+        }
+
+        if (userToFind.id() == null || userToFind.id() != userId) {
+            return Optional.empty();
+        }
+
+        return Optional.of(userToFind);
+    }
+
     public User savedUser() {
         return savedUser;
     }
