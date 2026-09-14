@@ -60,7 +60,12 @@ public class LoginHandler implements HttpHandler {
 
         exchange.getResponseHeaders().add(
                 "Set-Cookie",
-                SessionCookie.create(result.rawSessionId())
+                AuthCookies.createSession(result.rawSessionId())
+        );
+
+        exchange.getResponseHeaders().add(
+                "Set-Cookie",
+                AuthCookies.createCsrf(result.rawCsrfToken())
         );
 
         exchange.sendResponseHeaders(200, -1);

@@ -4,15 +4,15 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class SecureSessionIdGeneratorTest {
+public class SecureTokenGeneratorTest {
     @Test
     void generate_returnsNonBlankUrlSafeSessionId(){
         //arrange
-        SessionIdGenerator sessionIdGenerator =
-                new SecureSessionIdGenerator();
+        SecureTokenGenerator secureTokenGenerator =
+                new SecureRandomTokenGenerator();
 
         //act
-        String newSessionId = sessionIdGenerator.generate();
+        String newSessionId = secureTokenGenerator.generate();
 
         //assert
         assertNotNull(newSessionId);
@@ -23,8 +23,8 @@ public class SecureSessionIdGeneratorTest {
 
     @Test
     void generate_calledTwice_returnsDifferentSessionIds() {
-        SessionIdGenerator generator =
-                new SecureSessionIdGenerator();
+        SecureTokenGenerator generator =
+                new SecureRandomTokenGenerator();
 
         String first = generator.generate();
         String second = generator.generate();

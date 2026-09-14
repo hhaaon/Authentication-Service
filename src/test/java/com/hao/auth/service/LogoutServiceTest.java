@@ -1,6 +1,6 @@
 package com.hao.auth.service;
 
-import com.hao.auth.security.SessionIdHasher;
+import com.hao.auth.security.SecureTokenHasher;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -13,12 +13,12 @@ public class LogoutServiceTest {
         FakeSessionRepository sessionRepository =
                 new FakeSessionRepository();
 
-        SessionIdHasher sessionIdHasher =
-                new FakeSessionIdHasher();
+        SecureTokenHasher secureTokenHasher =
+                new FakeSecureTokenHasher();
 
         LogoutService logoutService = new LogoutService(
                 sessionRepository,
-                sessionIdHasher
+                secureTokenHasher
         );
 
         String rawSessionId = "raw-session-id";
@@ -39,12 +39,12 @@ public class LogoutServiceTest {
         FakeSessionRepository sessionRepository =
                 new FakeSessionRepository();
 
-        SessionIdHasher sessionIdHasher =
-                new FakeSessionIdHasher();
+        SecureTokenHasher secureTokenHasher =
+                new FakeSecureTokenHasher();
 
         LogoutService logoutService = new LogoutService(
                 sessionRepository,
-                sessionIdHasher
+                secureTokenHasher
         );
 
         //act
@@ -60,12 +60,12 @@ public class LogoutServiceTest {
         FakeSessionRepository sessionRepository =
                 new FakeSessionRepository();
 
-        SessionIdHasher sessionIdHasher =
-                new FakeSessionIdHasher();
+        SecureTokenHasher secureTokenHasher =
+                new FakeSecureTokenHasher();
 
         LogoutService logoutService = new LogoutService(
                 sessionRepository,
-                sessionIdHasher
+                secureTokenHasher
         );
 
         //act

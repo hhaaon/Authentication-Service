@@ -5,9 +5,8 @@ import com.hao.auth.domain.User;
 import com.hao.auth.repository.SessionRepository;
 import com.hao.auth.repository.UserRepository;
 import com.hao.auth.security.PasswordHasher;
-import com.hao.auth.security.SessionIdGenerator;
-import com.hao.auth.security.SessionIdHasher;
-import com.hao.auth.service.InvalidCredentialsException;
+import com.hao.auth.security.SecureTokenGenerator;
+import com.hao.auth.security.SecureTokenHasher;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -20,8 +19,8 @@ import java.util.Optional;
         private final PasswordHasher passwordHasher;
         private final String dummyPasswordHash;
         private final SessionRepository sessionRepository;
-        private final SessionIdGenerator sessionIdGenerator;
-        private final SessionIdHasher sessionIdHasher;
+        private final SecureTokenGenerator secureTokenGenerator;
+        private final SecureTokenHasher secureTokenHasher;
         private final Clock clock;
         private static final Duration IDLE_TIMEOUT =
                 Duration.ofMinutes(30);
@@ -32,8 +31,8 @@ import java.util.Optional;
                 UserRepository userRepository,
                 PasswordHasher passwordHasher,
                 SessionRepository sessionRepository,
-                SessionIdGenerator sessionIdGenerator,
-                SessionIdHasher sessionIdHasher,
+                SecureTokenGenerator secureTokenGenerator,
+                SecureTokenHasher secureTokenHasher,
                 Clock clock
         ) {
             this.userRepository = userRepository;
@@ -41,8 +40,8 @@ import java.util.Optional;
             this.dummyPasswordHash =
                     passwordHasher.hash("dummy-password-for-timing");
             this.sessionRepository = sessionRepository;
-            this.sessionIdGenerator = sessionIdGenerator;
-            this.sessionIdHasher = sessionIdHasher;
+            this.secureTokenGenerator = secureTokenGenerator;
+            this.secureTokenHasher = secureTokenHasher;
             this.clock = clock;
         }
 
@@ -81,13 +80,18 @@ import java.util.Optional;
 
             Instant now = clock.instant();
 
-            String rawSessionId = sessionIdGenerator.generate();
+            String rawSessionId = secureTokenGenerator.generate();
 
-            String sessionHash = sessionIdHasher.hash(rawSessionId);
+            String rawCsrfToken = secureTokenGenerator.generate();
+
+            String sessionHash = secureTokenHasher.hash(rawSessionId);
+
+            String csrfTokenHash = secureTokenHasher.hash(rawCsrfToken);
 
             Session session = new Session(
                     sessionHash,
                     user.id(),
+                    csrfTokenHash,
                     now,
                     now.plus(IDLE_TIMEOUT),
                     now.plus(ABSOLUTE_LIFETIME)
@@ -97,7 +101,8 @@ import java.util.Optional;
 
             return new LoginResult(
                     user,
-                    rawSessionId
+                    rawSessionId,
+                    rawCsrfToken
             );
         }
 }

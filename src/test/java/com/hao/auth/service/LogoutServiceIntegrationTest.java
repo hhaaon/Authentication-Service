@@ -7,8 +7,8 @@ import com.hao.auth.repository.JdbcSessionRepository;
 import com.hao.auth.repository.JdbcUserRepository;
 import com.hao.auth.repository.SessionRepository;
 import com.hao.auth.repository.UserRepository;
-import com.hao.auth.security.SessionIdHasher;
-import com.hao.auth.security.Sha256SessionIdHasher;
+import com.hao.auth.security.SecureTokenHasher;
+import com.hao.auth.security.Sha256SecureTokenHasher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +25,7 @@ public class LogoutServiceIntegrationTest {
 
     private UserRepository userRepository;
     private SessionRepository sessionRepository;
-    private SessionIdHasher sessionIdHasher;
+    private SecureTokenHasher secureTokenHasher;
     private LogoutService logoutService;
 
     @BeforeEach
@@ -55,13 +55,13 @@ public class LogoutServiceIntegrationTest {
         sessionRepository =
                 new JdbcSessionRepository(dataSource);
 
-        sessionIdHasher =
-                new Sha256SessionIdHasher();
+        secureTokenHasher =
+                new Sha256SecureTokenHasher();
 
         logoutService =
                 new LogoutService(
                         sessionRepository,
-                        sessionIdHasher
+                        secureTokenHasher
                 );
     }
 
@@ -77,13 +77,14 @@ public class LogoutServiceIntegrationTest {
         );
 
         String rawSessionId = "some-test-session-secret";
-        String sessionHash = sessionIdHasher.hash(rawSessionId);
+        String sessionHash = secureTokenHasher.hash(rawSessionId);
 
 
         sessionRepository.save(
                 new Session(
                         sessionHash,
                         user.id(),
+                        "c".repeat(64),
                         Instant.parse("2026-09-08T09:00:00Z"),
                         Instant.parse("2026-09-08T10:10:00Z"),
                         Instant.parse("2026-09-08T18:00:00Z")

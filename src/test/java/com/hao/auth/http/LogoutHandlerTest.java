@@ -2,7 +2,7 @@ package com.hao.auth.http;
 
 import com.hao.auth.domain.Session;
 import com.hao.auth.repository.SessionRepository;
-import com.hao.auth.security.SessionIdHasher;
+import com.hao.auth.security.SecureTokenHasher;
 import com.hao.auth.service.LogoutService;
 import org.junit.jupiter.api.Test;
 
@@ -129,13 +129,13 @@ class LogoutHandlerTest {
     private LogoutHandler createHandler(
             FakeSessionRepository sessionRepository
     ) {
-        SessionIdHasher sessionIdHasher =
-                new FakeSessionIdHasher();
+        SecureTokenHasher secureTokenHasher =
+                new FakeSecureTokenHasher();
 
         LogoutService logoutService =
                 new LogoutService(
                         sessionRepository,
-                        sessionIdHasher
+                        secureTokenHasher
                 );
 
         return new LogoutHandler(
@@ -181,14 +181,22 @@ class LogoutHandlerTest {
         }
     }
 
-    private static final class FakeSessionIdHasher
-            implements SessionIdHasher {
+    private static final class FakeSecureTokenHasher
+            implements SecureTokenHasher {
 
         @Override
         public String hash(
-                String rawSessionId
+                String rawToken
         ) {
-            return "hashed:" + rawSessionId;
+            return "hashed:" + rawToken;
+        }
+
+        @Override
+        public boolean matches(
+                String rawToken,
+                String tokenHash
+        ) {
+            return hash(rawToken).equals(tokenHash);
         }
     }
 }

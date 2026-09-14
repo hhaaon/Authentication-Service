@@ -6,8 +6,8 @@ import com.hao.auth.domain.User;
 import com.hao.auth.repository.SessionRepository;
 import com.hao.auth.repository.UserRepository;
 import com.hao.auth.security.PasswordHasher;
-import com.hao.auth.security.SessionIdGenerator;
-import com.hao.auth.security.SessionIdHasher;
+import com.hao.auth.security.SecureTokenGenerator;
+import com.hao.auth.security.SecureTokenHasher;
 import com.hao.auth.service.LoginService;
 import org.junit.jupiter.api.Test;
 
@@ -15,9 +15,10 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 class LoginHandlerTest {
 
@@ -96,7 +97,7 @@ class LoginHandlerTest {
     }
 
     @Test
-    void handle_validCredentials_returns200AndSessionCookie()
+    void handle_validCredentials_returns200AndSessionAndCsrfCookies()
             throws IOException {
 
         LoginHandler handler = createHandler();
@@ -121,12 +122,28 @@ class LoginHandlerTest {
                 exchange.responseStatus()
         );
 
-        assertEquals(
-                "session=raw-session-id; HttpOnly; Secure; SameSite=Lax; Path=/",
-                exchange
-                        .getResponseHeaders()
-                        .getFirst("Set-Cookie")
+        List<String> cookies =
+                exchange.getResponseHeaders()
+                        .get("Set-Cookie");
+
+        assertTrue(
+                cookies.contains(
+                        "session=raw-session-id; HttpOnly; Secure; SameSite=Lax; Path=/"
+                )
         );
+
+        assertTrue(
+                cookies.contains(
+                        "csrf=raw-csrf-token; Secure; SameSite=Lax; Path=/"
+                )
+        );
+
+        String csrfCookie = cookies.stream()
+                .filter(cookie -> cookie.startsWith("csrf="))
+                .findFirst()
+                .orElseThrow();
+
+        assertFalse(csrfCookie.contains("HttpOnly"));
     }
 
     private LoginHandler createHandler() {
@@ -147,11 +164,11 @@ class LoginHandlerTest {
         SessionRepository sessionRepository =
                 new FakeSessionRepository();
 
-        SessionIdGenerator sessionIdGenerator =
-                new FakeSessionIdGenerator();
+        SecureTokenGenerator secureTokenGenerator =
+                new FakeSecureTokenGenerator();
 
-        SessionIdHasher sessionIdHasher =
-                new FakeSessionIdHasher();
+        SecureTokenHasher secureTokenHasher =
+                new FakeSecureTokenHasher();
 
         Clock clock =
                 Clock.fixed(
@@ -166,8 +183,8 @@ class LoginHandlerTest {
                         userRepository,
                         passwordHasher,
                         sessionRepository,
-                        sessionIdGenerator,
-                        sessionIdHasher,
+                        secureTokenGenerator,
+                        secureTokenHasher,
                         clock
                 );
 
@@ -257,21 +274,43 @@ class LoginHandlerTest {
         }
     }
 
-    private static final class FakeSessionIdGenerator
-            implements SessionIdGenerator {
+    private static final class FakeSecureTokenGenerator
+            implements SecureTokenGenerator {
+
+        private int callCount = 0;
 
         @Override
         public String generate() {
-            return "raw-session-id";
+            callCount++;
+
+            if (callCount == 1) {
+                return "raw-session-id";
+            }
+
+            if (callCount == 2) {
+                return "raw-csrf-token";
+            }
+
+            throw new IllegalStateException(
+                    "Unexpected token generation"
+            );
         }
     }
 
-    private static final class FakeSessionIdHasher
-            implements SessionIdHasher {
+    private static final class FakeSecureTokenHasher
+            implements SecureTokenHasher {
 
         @Override
-        public String hash(String rawSessionId) {
-            return "hashed:" + rawSessionId;
+        public String hash(String rawToken) {
+            return "hashed:" + rawToken;
+        }
+
+        @Override
+        public boolean matches(
+                String rawToken,
+                String tokenHash
+        ) {
+            return hash(rawToken).equals(tokenHash);
         }
     }
 }

@@ -19,8 +19,10 @@ public final class CurrentUserService {
     }
 
     public CurrentUser getCurrentUser(String rawSessionId) {
-        long userId =
+        AuthenticatedSession authenticated=
                 sessionAuthenticator.authenticate(rawSessionId);
+
+        long userId = authenticated.userId();
 
         User user = userRepository
                 .findById(userId)

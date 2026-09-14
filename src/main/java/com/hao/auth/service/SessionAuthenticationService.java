@@ -2,7 +2,7 @@ package com.hao.auth.service;
 
 import com.hao.auth.domain.Session;
 import com.hao.auth.repository.SessionRepository;
-import com.hao.auth.security.SessionIdHasher;
+import com.hao.auth.security.SecureTokenHasher;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -12,28 +12,28 @@ import java.util.Optional;
 public class SessionAuthenticationService
         implements SessionAuthenticator{
     private final SessionRepository sessionRepository;
-    private final SessionIdHasher sessionIdHasher;
+    private final SecureTokenHasher secureTokenHasher;
     private final Clock clock;
     private static final Duration IDLE_TIMEOUT =
             Duration.ofMinutes(30);
 
     public SessionAuthenticationService(
             SessionRepository sessionRepository,
-            SessionIdHasher sessionIdHasher,
+            SecureTokenHasher secureTokenHasher,
             Clock clock
     )
     {
         this.sessionRepository = sessionRepository;
-        this.sessionIdHasher = sessionIdHasher;
+        this.secureTokenHasher = secureTokenHasher;
         this.clock = clock;
     }
 
-    public long authenticate(String rawSessionId) {
+    public AuthenticatedSession authenticate(String rawSessionId) {
         if (rawSessionId == null || rawSessionId.isBlank()) {
             throw new UnauthenticatedException();
         }
 
-        String sessionHash = sessionIdHasher.hash(rawSessionId);
+        String sessionHash = secureTokenHasher.hash(rawSessionId);
 
         Instant now = clock.instant();
 
@@ -61,6 +61,9 @@ public class SessionAuthenticationService
 
         sessionRepository.updateIdleExpiration(sessionHash, newIdleExpiresAt);
 
-        return session.userId();
+        return new AuthenticatedSession(
+                session.userId(),
+                session.csrfTokenHash()
+        );
     }
 }

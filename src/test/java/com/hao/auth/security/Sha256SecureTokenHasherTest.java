@@ -5,12 +5,12 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
-public class Sha256SessionIdHasherTest {
+public class Sha256SecureTokenHasherTest {
 
     @Test
     void hash_sameSessionId_returnsSame64CharacterHash(){
         //arrange
-        SessionIdHasher hasher = new Sha256SessionIdHasher();
+        SecureTokenHasher hasher = new Sha256SecureTokenHasher();
         String rawSessionId = "test-session-id";
 
         //act

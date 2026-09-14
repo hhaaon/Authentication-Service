@@ -34,7 +34,7 @@ public class MeHandler  implements HttpHandler {
         }
 
         String cookie = exchange.getRequestHeaders().getFirst("Cookie");
-        Optional<String> rawSessionId = SessionCookie.read(cookie);
+        Optional<String> rawSessionId = AuthCookies.readSession(cookie);
 
         if (rawSessionId.isEmpty()) {
             exchange.sendResponseHeaders(401, -1);

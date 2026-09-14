@@ -2,10 +2,9 @@ package com.hao.auth.service;
 
 import com.hao.auth.domain.Session;
 import com.hao.auth.domain.User;
-import com.hao.auth.repository.SessionRepository;
 import com.hao.auth.security.PasswordHasher;
-import com.hao.auth.security.SessionIdGenerator;
-import com.hao.auth.security.SessionIdHasher;
+import com.hao.auth.security.SecureTokenGenerator;
+import com.hao.auth.security.SecureTokenHasher;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -30,8 +29,8 @@ public class LoginServiceTest {
 
         PasswordHasher passwordHasher = new RecordingPasswordHasher();
         FakeSessionRepository sessionRepository = new FakeSessionRepository();
-        SessionIdGenerator sessionIdGenerator = new FakeSessionIdGenerator();
-        SessionIdHasher sessionIdHasher = new FakeSessionIdHasher();
+        SecureTokenGenerator secureTokenGenerator = new FakeSecureTokenGenerator();
+        SecureTokenHasher secureTokenHasher = new FakeSecureTokenHasher();
         Clock clock = Clock.fixed(
                 Instant.parse("2026-09-08T10:00:00Z"),
                 ZoneOffset.UTC
@@ -41,8 +40,8 @@ public class LoginServiceTest {
                 userRepository,
                 passwordHasher,
                 sessionRepository,
-                sessionIdGenerator,
-                sessionIdHasher,
+                secureTokenGenerator,
+                secureTokenHasher,
                 clock
                 );
 
@@ -103,11 +102,11 @@ public class LoginServiceTest {
         FakeSessionRepository sessionRepository =
                 new FakeSessionRepository();
 
-        SessionIdGenerator sessionIdGenerator =
-                new FakeSessionIdGenerator();
+        SecureTokenGenerator secureTokenGenerator =
+                new FakeSecureTokenGenerator();
 
-        SessionIdHasher sessionIdHasher =
-                new FakeSessionIdHasher();
+        SecureTokenHasher secureTokenHasher =
+                new FakeSecureTokenHasher();
 
         Clock clock = Clock.fixed(
                 Instant.parse("2026-09-08T10:00:00Z"),
@@ -118,8 +117,8 @@ public class LoginServiceTest {
                 userRepository,
                 passwordHasher,
                 sessionRepository,
-                sessionIdGenerator,
-                sessionIdHasher,
+                secureTokenGenerator,
+                secureTokenHasher,
                 clock
         );
 
@@ -141,11 +140,11 @@ public class LoginServiceTest {
         FakeSessionRepository sessionRepository =
                 new FakeSessionRepository();
 
-        SessionIdGenerator sessionIdGenerator =
-                new FakeSessionIdGenerator();
+        SecureTokenGenerator secureTokenGenerator =
+                new FakeSecureTokenGenerator();
 
-        SessionIdHasher sessionIdHasher =
-                new FakeSessionIdHasher();
+        SecureTokenHasher secureTokenHasher =
+                new FakeSecureTokenHasher();
 
         Clock clock = Clock.fixed(
                 Instant.parse("2026-09-08T10:00:00Z"),
@@ -156,8 +155,8 @@ public class LoginServiceTest {
                 userRepository,
                 passwordHasher,
                 sessionRepository,
-                sessionIdGenerator,
-                sessionIdHasher,
+                secureTokenGenerator,
+                secureTokenHasher,
                 clock
         );
 

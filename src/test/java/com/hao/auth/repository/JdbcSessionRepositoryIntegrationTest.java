@@ -65,6 +65,7 @@ public class JdbcSessionRepositoryIntegrationTest {
         Session session = new Session(
                 "a".repeat(64),
                 user.id(),
+                "c".repeat(64),
                 now,
                 now.plus(Duration.ofMinutes(30)),
                 now.plus(Duration.ofHours(8))
@@ -83,6 +84,7 @@ public class JdbcSessionRepositoryIntegrationTest {
         //assert
         assertEquals(session.sessionHash(), found.sessionHash());
         assertEquals(session.userId(), found.userId());
+        assertEquals(session.csrfTokenHash(), found.csrfTokenHash());
         assertEquals(session.createdAt(), found.createdAt());
         assertEquals(session.idleExpiresAt(), found.idleExpiresAt());
         assertEquals(session.absoluteExpiresAt(), found.absoluteExpiresAt());
@@ -105,6 +107,7 @@ public class JdbcSessionRepositoryIntegrationTest {
         Session session = new Session(
                 "a".repeat(64),
                 user.id(),
+                "c".repeat(64),
                 now.minus(Duration.ofHours(2)),
                 now.minus(Duration.ofHours(1)),
                 now.plus(Duration.ofHours(6))
@@ -143,6 +146,7 @@ public class JdbcSessionRepositoryIntegrationTest {
         Session session = new Session(
                 "b".repeat(64),
                 user.id(),
+                "c".repeat(64),
                 now,
                 now.plus(Duration.ofMinutes(30)),
                 now.plus(Duration.ofHours(8))
@@ -194,6 +198,7 @@ public class JdbcSessionRepositoryIntegrationTest {
         Session session = new Session(
                 "c".repeat(64),
                 user.id(),
+                "c".repeat(64),
                 now,
                 now.plus(Duration.ofMinutes(30)),
                 now.plus(Duration.ofHours(8))
@@ -240,6 +245,7 @@ public class JdbcSessionRepositoryIntegrationTest {
         Session session = new Session(
                 "d".repeat(64),
                 user.id(),
+                "c".repeat(64),
                 now,
                 now.plus(Duration.ofMinutes(30)),   // 10:30
                 now.plus(Duration.ofHours(8))       // 18:00

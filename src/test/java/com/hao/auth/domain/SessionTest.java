@@ -20,6 +20,7 @@ public class SessionTest {
         Session session = new Session(
                 "abc123",
                 1L,
+                "c".repeat(64),
                 createdAt,
                 idleExpiresAt,
                 absoluteExpiresAt
@@ -44,6 +45,7 @@ public class SessionTest {
             new Session(
                     "abc123",
                     1L,
+                    null,
                     createdAt,
                     idleExpiresAt,
                     absoluteExpiresAt
@@ -63,6 +65,7 @@ public class SessionTest {
             new Session(
                     "abc123",
                     1L,
+                    null,
                     createdAt,
                     idleExpiresAt,
                     absoluteExpiresAt
@@ -81,6 +84,7 @@ public class SessionTest {
         Session session = new Session(
                 "abc123",
                 1L,
+                "c".repeat(64),
                 createdAt,
                 idleExpiresAt,
                 absoluteExpiresAt
@@ -103,6 +107,7 @@ public class SessionTest {
         Session session = new Session(
                 "abc123",
                 1L,
+                "c".repeat(64),
                 createdAt,
                 idleExpiresAt,
                 absoluteExpiresAt
@@ -112,5 +117,35 @@ public class SessionTest {
         assertThrows(IllegalArgumentException.class, () -> {
             session.extendIdleExpiration(newIdleExpiresAt);
         });
+    }
+
+    @Test
+    void constructor_nullCsrfTokenHash_throwsException() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new Session(
+                        "a".repeat(64),
+                        1L,
+                        null,
+                        Instant.parse("2026-09-08T10:00:00Z"),
+                        Instant.parse("2026-09-08T10:30:00Z"),
+                        Instant.parse("2026-09-08T18:00:00Z")
+                )
+        );
+    }
+
+    @Test
+    void constructor_blankCsrfTokenHash_throwsException() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new Session(
+                        "a".repeat(64),
+                        1L,
+                        "   ",
+                        Instant.parse("2026-09-08T10:00:00Z"),
+                        Instant.parse("2026-09-08T10:30:00Z"),
+                        Instant.parse("2026-09-08T18:00:00Z")
+                )
+        );
     }
 }

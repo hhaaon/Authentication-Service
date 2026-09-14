@@ -1,18 +1,18 @@
 package com.hao.auth.service;
 
 import com.hao.auth.repository.SessionRepository;
-import com.hao.auth.security.SessionIdHasher;
+import com.hao.auth.security.SecureTokenHasher;
 
 public final class LogoutService {
     private final SessionRepository sessionRepository;
-    private final SessionIdHasher sessionIdHasher;
+    private final SecureTokenHasher secureTokenHasher;
 
     public LogoutService(
             SessionRepository sessionRepository,
-            SessionIdHasher sessionIdHasher
+            SecureTokenHasher secureTokenHasher
     ) {
         this.sessionRepository = sessionRepository;
-        this.sessionIdHasher = sessionIdHasher;
+        this.secureTokenHasher = secureTokenHasher;
     }
 
     public void logout(String rawSessionId) {
@@ -20,7 +20,7 @@ public final class LogoutService {
             return;
         }
 
-        String sessionHash = sessionIdHasher.hash(rawSessionId);
+        String sessionHash = secureTokenHasher.hash(rawSessionId);
         sessionRepository.deleteBySessionHash(sessionHash);
     }
 }

@@ -5,17 +5,28 @@ import java.time.Instant;
 public class Session {
     private final String sessionHash;
     private final Long userId;
+    private final String csrfTokenHash;
     private final Instant createdAt;
     private Instant idleExpiresAt;
     private final Instant absoluteExpiresAt;
 
-    public Session(String sessionHash, Long userId, Instant createdAt, Instant idleExpiresAt, Instant absoluteExpiresAt) {
+    public Session(
+            String sessionHash,
+            Long userId,
+            String csrfTokenHash,
+            Instant createdAt,
+            Instant idleExpiresAt,
+            Instant absoluteExpiresAt) {
         if (sessionHash == null || sessionHash.isBlank()) {
           throw new IllegalArgumentException("sessionHash is required");
         }
 
         if (userId == null) {
             throw new IllegalArgumentException("userId is required");
+        }
+
+        if (csrfTokenHash == null || csrfTokenHash.isBlank()) {
+            throw new IllegalArgumentException("csrfTokenHash is required");
         }
 
         if (createdAt == null || idleExpiresAt == null || absoluteExpiresAt == null) {
@@ -32,6 +43,7 @@ public class Session {
 
         this.sessionHash = sessionHash;
         this.userId = userId;
+        this.csrfTokenHash = csrfTokenHash;
         this.createdAt = createdAt;
         this.idleExpiresAt =idleExpiresAt;
         this.absoluteExpiresAt = absoluteExpiresAt;
@@ -59,6 +71,10 @@ public class Session {
 
     public Long userId() {
         return userId;
+    }
+
+    public String csrfTokenHash() {
+        return csrfTokenHash;
     }
 
     public Instant createdAt() {

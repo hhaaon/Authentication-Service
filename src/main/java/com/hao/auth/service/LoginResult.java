@@ -4,7 +4,6 @@ import com.hao.auth.domain.User;
 
 public record LoginResult (
         User user,
-        String rawSessionId
-) {
-
-        }
+        String rawSessionId,
+        String rawCsrfToken
+) {}

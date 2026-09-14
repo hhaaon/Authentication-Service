@@ -25,8 +25,8 @@ public class LoginServiceIntegrationTest {
     private UserRepository userRepository;
     private PasswordHasher passwordHasher;
     private SessionRepository sessionRepository;
-    private SessionIdGenerator sessionIdGenerator;
-    private SessionIdHasher sessionIdHasher;
+    private SecureTokenGenerator secureTokenGenerator;
+    private SecureTokenHasher secureTokenHasher;
     private Clock clock;
     private RegistrationService registrationService;
     private LoginService loginService;
@@ -54,8 +54,8 @@ public class LoginServiceIntegrationTest {
         userRepository = new JdbcUserRepository(dataSource);
         passwordHasher = new Argon2PasswordHasher();
         sessionRepository = new JdbcSessionRepository(dataSource);
-        sessionIdGenerator = new SecureSessionIdGenerator();
-        sessionIdHasher = new Sha256SessionIdHasher();
+        secureTokenGenerator = new SecureRandomTokenGenerator();
+        secureTokenHasher = new Sha256SecureTokenHasher();
         clock = Clock.systemUTC();
 
         registrationService =
@@ -65,8 +65,8 @@ public class LoginServiceIntegrationTest {
                 userRepository,
                 passwordHasher,
                 sessionRepository,
-                sessionIdGenerator,
-                sessionIdHasher,
+                secureTokenGenerator,
+                secureTokenHasher,
                 clock
         );
     }
@@ -86,7 +86,7 @@ public class LoginServiceIntegrationTest {
         );
 
         String sessionHash =
-                sessionIdHasher.hash(result.rawSessionId());
+                secureTokenHasher.hash(result.rawSessionId());
 
         Instant now =
                 Instant.parse("2026-09-08T10:00:00Z");

@@ -87,10 +87,13 @@ class CurrentUserServiceTest {
         }
 
         @Override
-        public long authenticate(
+        public AuthenticatedSession authenticate(
                 String rawSessionId
         ) {
-            return userId;
+            return new AuthenticatedSession(
+                    userId,
+                    "hashed:csrf-token"
+            );
         }
     }
 

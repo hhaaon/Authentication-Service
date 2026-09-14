@@ -25,7 +25,7 @@ public class LogoutHandler implements HttpHandler {
         }
 
         String cookie = exchange.getRequestHeaders().getFirst("Cookie");
-        Optional<String> rawSessionId = SessionCookie.read(cookie);
+        Optional<String> rawSessionId = AuthCookies.readSession(cookie);
 
         if (rawSessionId.isPresent()) {
             logoutService.logout(rawSessionId.get());
@@ -33,7 +33,12 @@ public class LogoutHandler implements HttpHandler {
 
         exchange.getResponseHeaders().add(
                 "Set-Cookie",
-                SessionCookie.clear()
+                AuthCookies.clearSession()
+        );
+
+        exchange.getResponseHeaders().add(
+                "Set-Cookie",
+                AuthCookies.clearCsrf()
         );
 
         exchange.sendResponseHeaders(204, -1);

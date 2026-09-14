@@ -1,8 +1,7 @@
 package com.hao.auth.service;
 
 import com.hao.auth.domain.Session;
-import com.hao.auth.repository.SessionRepository;
-import com.hao.auth.security.SessionIdHasher;
+import com.hao.auth.security.SecureTokenHasher;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -19,8 +18,8 @@ public class SessionAuthenticationServiceTest {
         FakeSessionRepository sessionRepository =
                 new FakeSessionRepository();
 
-        SessionIdHasher sessionIdHasher =
-                new FakeSessionIdHasher();
+        SecureTokenHasher secureTokenHasher =
+                new FakeSecureTokenHasher();
 
         Clock clock = Clock.fixed(
                 Instant.parse("2026-09-08T10:00:00Z"),
@@ -30,17 +29,18 @@ public class SessionAuthenticationServiceTest {
         SessionAuthenticationService sessionAuthenticationService
                 = new SessionAuthenticationService(
                         sessionRepository,
-                        sessionIdHasher,
+                secureTokenHasher,
                         clock
                 );
 
         String rawSessionId = "raw-session-id";
-        String sessionHash = sessionIdHasher.hash(rawSessionId);
+        String sessionHash = secureTokenHasher.hash(rawSessionId);
         Long userId = 123L;
 
         Session session = new Session(
                 sessionHash,
                 userId,
+                "c".repeat(64),
                 Instant.parse("2026-09-08T09:00:00Z"),
                 Instant.parse("2026-09-08T10:10:00Z"),
                 Instant.parse("2026-09-08T18:00:00Z")
@@ -48,13 +48,13 @@ public class SessionAuthenticationServiceTest {
 
         sessionRepository.setSessionToFind(session);
         //act
-        Long returnedUserId  =
+        AuthenticatedSession authenticated  =
                 sessionAuthenticationService.authenticate(
-                rawSessionId
-        );
+                        rawSessionId
+                );
 
         //assert
-        assertEquals(123L, returnedUserId);
+        assertEquals(123L, authenticated.userId());
         assertEquals(
                 "hashed:raw-session-id",
                 sessionRepository.updatedSessionHash()
@@ -66,6 +66,11 @@ public class SessionAuthenticationServiceTest {
         assertEquals(
                 Instant.parse("2026-09-08T10:30:00Z"),
                 session.idleExpiresAt()
+        );
+
+        assertEquals(
+                session.csrfTokenHash(),
+                authenticated.csrfTokenHash()
         );
     }
 
@@ -75,8 +80,8 @@ public class SessionAuthenticationServiceTest {
         FakeSessionRepository sessionRepository =
                 new FakeSessionRepository();
 
-        SessionIdHasher sessionIdHasher =
-                new FakeSessionIdHasher();
+        SecureTokenHasher secureTokenHasher =
+                new FakeSecureTokenHasher();
 
         Clock clock = Clock.fixed(
                 Instant.parse("2026-09-08T16:55:00Z"),
@@ -86,17 +91,18 @@ public class SessionAuthenticationServiceTest {
         SessionAuthenticationService sessionAuthenticationService
                 = new SessionAuthenticationService(
                 sessionRepository,
-                sessionIdHasher,
+                secureTokenHasher,
                 clock
         );
 
         String rawSessionId = "raw-session-id";
-        String sessionHash = sessionIdHasher.hash(rawSessionId);
+        String sessionHash = secureTokenHasher.hash(rawSessionId);
         Long userId = 123L;
 
         Session session = new Session(
                 sessionHash,
                 userId,
+                "c".repeat(64),
                 Instant.parse("2026-09-08T09:00:00Z"),
                 Instant.parse("2026-09-08T16:58:00Z"),
                 Instant.parse("2026-09-08T17:00:00Z")
@@ -104,13 +110,13 @@ public class SessionAuthenticationServiceTest {
 
         sessionRepository.setSessionToFind(session);
         //act
-        Long returnedUserId  =
+        AuthenticatedSession authenticated  =
                 sessionAuthenticationService.authenticate(
                         rawSessionId
                 );
 
         //assert
-        assertEquals(123L, returnedUserId);
+        assertEquals(123L, authenticated.userId());
         assertEquals(
                 "hashed:raw-session-id",
                 sessionRepository.updatedSessionHash()
@@ -123,6 +129,10 @@ public class SessionAuthenticationServiceTest {
                 Instant.parse("2026-09-08T17:00:00Z"),
                 session.idleExpiresAt()
         );
+        assertEquals(
+                session.csrfTokenHash(),
+                authenticated.csrfTokenHash()
+        );
     }
 
     @Test
@@ -131,8 +141,8 @@ public class SessionAuthenticationServiceTest {
         FakeSessionRepository sessionRepository =
                 new FakeSessionRepository();
 
-        SessionIdHasher sessionIdHasher =
-                new FakeSessionIdHasher();
+        SecureTokenHasher secureTokenHasher =
+                new FakeSecureTokenHasher();
 
         Clock clock = Clock.fixed(
                 Instant.parse("2026-09-08T16:55:00Z"),
@@ -142,7 +152,7 @@ public class SessionAuthenticationServiceTest {
         SessionAuthenticationService sessionAuthenticationService
                 = new SessionAuthenticationService(
                 sessionRepository,
-                sessionIdHasher,
+                secureTokenHasher,
                 clock
         );
 

@@ -3,10 +3,7 @@ package com.hao.auth.http;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hao.auth.domain.User;
 import com.hao.auth.repository.UserRepository;
-import com.hao.auth.service.CurrentUser;
-import com.hao.auth.service.CurrentUserService;
-import com.hao.auth.service.SessionAuthenticator;
-import com.hao.auth.service.UnauthenticatedException;
+import com.hao.auth.service.*;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -180,14 +177,17 @@ class MeHandlerTest {
             implements SessionAuthenticator {
 
         @Override
-        public long authenticate(
+        public AuthenticatedSession authenticate(
                 String rawSessionId
         ) {
             if (!"raw-session-id".equals(rawSessionId)) {
                 throw new UnauthenticatedException();
             }
 
-            return 1L;
+            return new AuthenticatedSession(
+                    1L,
+                    "hashed:raw-csrf-token"
+            );
         }
     }
 

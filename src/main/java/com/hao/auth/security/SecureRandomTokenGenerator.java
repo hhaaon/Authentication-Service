@@ -3,14 +3,14 @@ package com.hao.auth.security;
 import java.security.SecureRandom;
 import java.util.Base64;
 
-public class SecureSessionIdGenerator
-    implements SessionIdGenerator{
+public class SecureRandomTokenGenerator
+    implements SecureTokenGenerator {
 
     private static final int SESSION_ID_BYTES = 32;
 
     private final SecureRandom secureRandom;
 
-    public SecureSessionIdGenerator() {
+    public SecureRandomTokenGenerator() {
         this.secureRandom = new SecureRandom();
     }
 

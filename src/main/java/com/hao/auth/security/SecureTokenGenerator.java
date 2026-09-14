@@ -1,6 +1,6 @@
 package com.hao.auth.security;
 
-public interface SessionIdGenerator {
+public interface SecureTokenGenerator {
 
     String generate();
 }

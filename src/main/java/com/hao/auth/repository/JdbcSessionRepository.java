@@ -25,11 +25,12 @@ public class JdbcSessionRepository implements SessionRepository{
                 INSERT INTO sessions (
                     session_hash,
                     user_id,
+                    csrf_token_hash,
                     created_at,
                     idle_expires_at,
                     absolute_expires_at
                 )
-                VALUES(?, ?, ?, ?, ?);
+                VALUES(?, ?, ?, ?, ?, ?);
                 """;
         try (
                 Connection connection = dataSource.getConnection();
@@ -38,17 +39,18 @@ public class JdbcSessionRepository implements SessionRepository{
         ){
            statement.setString(1, session.sessionHash());
            statement.setLong(2, session.userId());
+           statement.setString(3, session.csrfTokenHash());
 
            statement.setObject(
-                   3,
+                   4,
                    session.createdAt().atOffset(ZoneOffset.UTC)
            );
            statement.setObject(
-                   4,
+                   5,
                    session.idleExpiresAt().atOffset(ZoneOffset.UTC)
            );
            statement.setObject(
-                   5,
+                   6,
                    session.absoluteExpiresAt().atOffset(ZoneOffset.UTC)
            );
 
@@ -70,6 +72,7 @@ public class JdbcSessionRepository implements SessionRepository{
                 SELECT
                     session_hash,
                     user_id,
+                    csrf_token_hash,
                     created_at,
                     idle_expires_at,
                     absolute_expires_at
@@ -104,6 +107,8 @@ public class JdbcSessionRepository implements SessionRepository{
                         resultSet.getString("session_hash");
                 Long userId =
                         resultSet.getLong("user_id");
+                String csrfTokenHash =
+                        resultSet.getString("csrf_token_hash");
                 OffsetDateTime createdAt =
                         resultSet.getObject("created_at", OffsetDateTime.class);
                 OffsetDateTime idleExpiresAt =
@@ -114,6 +119,7 @@ public class JdbcSessionRepository implements SessionRepository{
                         new Session(
                                 storedSessionHash,
                                 userId,
+                                csrfTokenHash,
                                 createdAt.toInstant(),
                                 idleExpiresAt.toInstant(),
                                 absoluteExpiresAt.toInstant()

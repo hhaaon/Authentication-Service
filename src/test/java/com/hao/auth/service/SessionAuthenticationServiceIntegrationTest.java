@@ -7,8 +7,8 @@ import com.hao.auth.repository.JdbcSessionRepository;
 import com.hao.auth.repository.JdbcUserRepository;
 import com.hao.auth.repository.SessionRepository;
 import com.hao.auth.repository.UserRepository;
-import com.hao.auth.security.SessionIdHasher;
-import com.hao.auth.security.Sha256SessionIdHasher;
+import com.hao.auth.security.SecureTokenHasher;
+import com.hao.auth.security.Sha256SecureTokenHasher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +26,7 @@ public class SessionAuthenticationServiceIntegrationTest {
     private DataSource dataSource;
     private UserRepository userRepository;
     private SessionRepository sessionRepository;
-    private SessionIdHasher sessionIdHasher;
+    private SecureTokenHasher secureTokenHasher;
     private SessionAuthenticationService
             sessionAuthenticationService;
     private Clock clock;
@@ -54,7 +54,7 @@ public class SessionAuthenticationServiceIntegrationTest {
         userRepository =
                 new JdbcUserRepository(dataSource);
         sessionRepository = new JdbcSessionRepository(dataSource);
-        sessionIdHasher = new Sha256SessionIdHasher();
+        secureTokenHasher = new Sha256SecureTokenHasher();
         clock = Clock.fixed(
                 Instant.parse("2026-09-08T10:00:00Z"),
                 ZoneOffset.UTC
@@ -62,7 +62,7 @@ public class SessionAuthenticationServiceIntegrationTest {
         sessionAuthenticationService =
                 new SessionAuthenticationService(
                         sessionRepository,
-                        sessionIdHasher,
+                        secureTokenHasher,
                         clock
                 );
     }
@@ -79,12 +79,13 @@ public class SessionAuthenticationServiceIntegrationTest {
         );
 
         String rawSessionId = "some-test-session-secret";
-        String sessionHash = sessionIdHasher.hash(rawSessionId);
+        String sessionHash = secureTokenHasher.hash(rawSessionId);
 
         Session session = sessionRepository.save(
                 new Session(
                         sessionHash,
                         user.id(),
+                        "c".repeat(64),
                         Instant.parse("2026-09-08T09:00:00Z"),
                         Instant.parse("2026-09-08T10:10:00Z"),
                         Instant.parse("2026-09-08T18:00:00Z")
@@ -92,7 +93,11 @@ public class SessionAuthenticationServiceIntegrationTest {
         );
 
         //act
-        Long found = sessionAuthenticationService.authenticate(rawSessionId);
+        AuthenticatedSession authenticated =
+                sessionAuthenticationService.authenticate(
+                        rawSessionId
+                );
+
         Session foundSession = sessionRepository
                 .findValidBySessionHash(
                         sessionHash,
@@ -101,7 +106,16 @@ public class SessionAuthenticationServiceIntegrationTest {
                 .orElseThrow();
 
         //assert
-        assertEquals(user.id(), found);
+        assertEquals(
+                user.id(),
+                authenticated.userId()
+        );
+
+        assertEquals(
+                session.csrfTokenHash(),
+                authenticated.csrfTokenHash()
+        );
+
         assertEquals(
                 Instant.parse("2026-09-08T10:30:00Z"),
                 foundSession.idleExpiresAt());

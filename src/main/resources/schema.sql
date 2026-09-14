@@ -9,6 +9,7 @@ CREATE TABLE sessions
 (
     session_hash CHAR(64) PRIMARY KEY,
     user_id BIGINT NOT NULL,
+    csrf_token_hash CHAR(64) NOT NULL,
     created_at TIMESTAMPTZ NOT NULL,
     idle_expires_at TIMESTAMPTZ NOT NULL,
     absolute_expires_at TIMESTAMPTZ NOT NULL,
