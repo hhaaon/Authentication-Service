@@ -36,4 +36,8 @@ public final class SessionCookie {
         return Optional.empty();
     }
 
+    public static String clear() {
+        return "session=; Max-Age=0; HttpOnly; Secure; SameSite=Lax; Path=/";
+    }
+
 }

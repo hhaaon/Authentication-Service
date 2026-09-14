@@ -7,13 +7,16 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class SessionCookieTest {
+class SessionCookieTest {
+
     @Test
-    void create_ValidSessionId_returnsSecureCookieValue() {
-        String cookie = SessionCookie.create("abc123");
+    void create_validSessionId_returnsSecureCookieValue() {
+        String result =
+                SessionCookie.create("abc123");
+
         assertEquals(
                 "session=abc123; HttpOnly; Secure; SameSite=Lax; Path=/",
-                cookie
+                result
         );
     }
 
@@ -41,6 +44,13 @@ public class SessionCookieTest {
     }
 
     @Test
+    void read_nullHeader_returnsEmpty() {
+        assertTrue(
+                SessionCookie.read(null).isEmpty()
+        );
+    }
+
+    @Test
     void read_blankHeader_returnsEmpty() {
         assertTrue(
                 SessionCookie.read("   ").isEmpty()
@@ -51,6 +61,14 @@ public class SessionCookieTest {
     void read_emptySessionValue_returnsEmpty() {
         assertTrue(
                 SessionCookie.read("session=").isEmpty()
+        );
+    }
+
+    @Test
+    void clear_returnsExpiredSecureSessionCookie() {
+        assertEquals(
+                "session=; Max-Age=0; HttpOnly; Secure; SameSite=Lax; Path=/",
+                SessionCookie.clear()
         );
     }
 }
