@@ -2,7 +2,6 @@ package com.hao.auth.http;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.hao.auth.config.DatabaseConfig;
 import com.hao.auth.repository.JdbcSessionRepository;
 import com.hao.auth.repository.JdbcUserRepository;
 import com.hao.auth.repository.SessionRepository;
@@ -25,9 +24,6 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import javax.sql.DataSource;
 import java.net.InetSocketAddress;
@@ -61,7 +57,7 @@ class AuthenticationHttpIntegrationTest
     @BeforeEach
     void setUp() throws Exception {
 
-        DataSource dataSource = createDataSource();
+        dataSource = createDataSource();
 
         resetDatabase(dataSource);
 

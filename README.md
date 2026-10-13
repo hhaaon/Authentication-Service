@@ -682,8 +682,6 @@ This verifies behavior that fake repositories cannot prove, including:
 
 - JDBC SQL correctness
 - PostgreSQL unique constraints
-- foreign-key behavior
-- session timestamp constraints
 - persisted expiration updates
 - session deletion
 - complete HTTP authentication flow through the real repositories
