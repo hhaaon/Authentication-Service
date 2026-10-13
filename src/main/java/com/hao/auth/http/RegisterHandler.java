@@ -41,6 +41,11 @@ public class RegisterHandler implements HttpHandler {
             return;
         }
 
+        if (registerRequest == null) {
+            exchange.sendResponseHeaders(400, -1);
+            return;
+        }
+
         try {
             registrationService.register(
                     registerRequest.email(),

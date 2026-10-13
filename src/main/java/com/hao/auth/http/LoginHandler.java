@@ -43,6 +43,11 @@ public class LoginHandler implements HttpHandler {
             return;
         }
 
+        if (request == null) {
+            exchange.sendResponseHeaders(400, -1);
+            return;
+        }
+
         LoginResult result;
 
         try {

@@ -6,6 +6,7 @@ import com.hao.auth.repository.JdbcUserRepository;
 import com.hao.auth.repository.UserRepository;
 import com.hao.auth.security.Argon2PasswordHasher;
 import com.hao.auth.security.PasswordHasher;
+import com.hao.auth.support.PostgresIntegrationTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -16,7 +17,8 @@ import java.sql.Statement;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class RegistrationServiceIntegrationTest {
+public class RegistrationServiceIntegrationTest
+        extends PostgresIntegrationTestSupport {
     private DataSource dataSource;
     private UserRepository userRepository;
     private PasswordHasher passwordHasher;
@@ -24,23 +26,10 @@ public class RegistrationServiceIntegrationTest {
 
     @BeforeEach
     void setUp() throws SQLException {
-        dataSource = DatabaseConfig.createDataSource(
-                "127.0.0.1",
-                5433,
-                "authentication_service_test",
-                "postgres",
-                System.getenv("DB_PASSWORD")
-        );
 
-        String sql = """
-                TRUNCATE TABLE sessions, users RESTART IDENTITY CASCADE;
-                """;
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement();
-                ){
-            statement.execute(sql);
-        }
+        DataSource dataSource = createDataSource();
+
+        resetDatabase(dataSource);
 
         userRepository = new JdbcUserRepository(dataSource);
         passwordHasher = new Argon2PasswordHasher();

@@ -146,6 +146,26 @@ class LoginHandlerTest {
         assertFalse(csrfCookie.contains("HttpOnly"));
     }
 
+    @Test
+    void handle_jsonNull_returns400()
+            throws IOException {
+
+        LoginHandler handler = createHandler();
+
+        FakeHttpExchange exchange =
+                new FakeHttpExchange(
+                        "POST",
+                        "null"
+                );
+
+        handler.handle(exchange);
+
+        assertEquals(
+                400,
+                exchange.responseStatus()
+        );
+    }
+
     private LoginHandler createHandler() {
 
         FakeUserRepository userRepository =

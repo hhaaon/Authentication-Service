@@ -116,6 +116,27 @@ class RegisterHandlerTest {
         );
     }
 
+    @Test
+    void handle_jsonNull_returns400()
+            throws IOException {
+
+        RegisterHandler handler =
+                createHandler(false);
+
+        FakeHttpExchange exchange =
+                new FakeHttpExchange(
+                        "POST",
+                        "null"
+                );
+
+        handler.handle(exchange);
+
+        assertEquals(
+                400,
+                exchange.responseStatus()
+        );
+    }
+
     private RegisterHandler createHandler(
             boolean duplicateEmail
     ) {

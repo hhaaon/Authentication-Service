@@ -52,14 +52,21 @@ public class SessionAuthenticationService
         Instant candidate =
                 now.plus(IDLE_TIMEOUT);
 
-        Instant newIdleExpiresAt =
+        Instant cappedCandidate =
                 candidate.isAfter(session.absoluteExpiresAt())
                         ? session.absoluteExpiresAt()
                         : candidate;
 
-        session.extendIdleExpiration(newIdleExpiresAt);
+        if (cappedCandidate.isAfter(session.idleExpiresAt())) {
+            session.extendIdleExpiration(
+                    cappedCandidate
+            );
 
-        sessionRepository.updateIdleExpiration(sessionHash, newIdleExpiresAt);
+            sessionRepository.updateIdleExpiration(
+                    sessionHash,
+                    cappedCandidate
+            );
+        }
 
         return new AuthenticatedSession(
                 session.userId(),

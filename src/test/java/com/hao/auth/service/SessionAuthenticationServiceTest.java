@@ -165,4 +165,83 @@ public class SessionAuthenticationServiceTest {
         assertNull(sessionRepository.updatedSessionHash());
         assertNull(sessionRepository.updatedIdleExpiresAt());
     }
+
+    @Test
+    void authenticate_sessionAlreadyExtendedByConcurrentRequest_doesNotMoveExpirationBackward() {
+        FakeSessionRepository sessionRepository =
+                new FakeSessionRepository();
+
+        SecureTokenHasher secureTokenHasher =
+                new FakeSecureTokenHasher();
+
+        Clock clock =
+                Clock.fixed(
+                        Instant.parse(
+                                "2026-09-08T10:00:00Z"
+                        ),
+                        ZoneOffset.UTC
+                );
+
+        SessionAuthenticationService service =
+                new SessionAuthenticationService(
+                        sessionRepository,
+                        secureTokenHasher,
+                        clock
+                );
+
+        String rawSessionId =
+                "raw-session-id";
+
+        String sessionHash =
+                secureTokenHasher.hash(
+                        rawSessionId
+                );
+
+        Session session =
+                new Session(
+                        sessionHash,
+                        123L,
+                        "c".repeat(64),
+                        Instant.parse(
+                                "2026-09-08T09:00:00Z"
+                        ),
+                        Instant.parse(
+                                "2026-09-08T10:35:00Z"
+                        ),
+                        Instant.parse(
+                                "2026-09-08T18:00:00Z"
+                        )
+                );
+
+        sessionRepository.setSessionToFind(
+                session
+        );
+
+        AuthenticatedSession authenticated =
+                assertDoesNotThrow(
+                        () -> service.authenticate(
+                                rawSessionId
+                        )
+                );
+
+        assertEquals(
+                123L,
+                authenticated.userId()
+        );
+
+        assertEquals(
+                Instant.parse(
+                        "2026-09-08T10:35:00Z"
+                ),
+                session.idleExpiresAt()
+        );
+
+        assertNull(
+                sessionRepository.updatedSessionHash()
+        );
+
+        assertNull(
+                sessionRepository.updatedIdleExpiresAt()
+        );
+    }
 }

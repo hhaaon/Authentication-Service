@@ -9,6 +9,7 @@ import com.hao.auth.repository.SessionRepository;
 import com.hao.auth.repository.UserRepository;
 import com.hao.auth.security.SecureTokenHasher;
 import com.hao.auth.security.Sha256SecureTokenHasher;
+import com.hao.auth.support.PostgresIntegrationTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +23,8 @@ import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class SessionAuthenticationServiceIntegrationTest {
+public class SessionAuthenticationServiceIntegrationTest
+        extends PostgresIntegrationTestSupport {
     private DataSource dataSource;
     private UserRepository userRepository;
     private SessionRepository sessionRepository;
@@ -33,23 +35,10 @@ public class SessionAuthenticationServiceIntegrationTest {
 
     @BeforeEach
     void Setup() throws SQLException {
-        dataSource = DatabaseConfig.createDataSource(
-                "127.0.0.1",
-                5433,
-                "authentication_service_test",
-                "postgres",
-                System.getenv("DB_PASSWORD")
-        );
 
-        String sql = """
-                TRUNCATE TABLE sessions, users RESTART IDENTITY CASCADE;
-                """;
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement();
-        ){
-            statement.execute(sql);
-        }
+        DataSource dataSource = createDataSource();
+
+        resetDatabase(dataSource);
 
         userRepository =
                 new JdbcUserRepository(dataSource);
