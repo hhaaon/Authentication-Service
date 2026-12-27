@@ -2,11 +2,13 @@ package com.hao.auth.http;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hao.auth.config.HttpServerConfig;
 import com.hao.auth.repository.JdbcSessionRepository;
 import com.hao.auth.repository.JdbcUserRepository;
 import com.hao.auth.repository.SessionRepository;
 import com.hao.auth.repository.UserRepository;
 import com.hao.auth.security.Argon2PasswordHasher;
+import com.hao.auth.security.LimitedPasswordHasher;
 import com.hao.auth.security.PasswordHasher;
 import com.hao.auth.security.SecureRandomTokenGenerator;
 import com.hao.auth.security.SecureTokenGenerator;
@@ -26,7 +28,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import javax.sql.DataSource;
-import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -37,7 +38,6 @@ import java.sql.Statement;
 import java.time.Clock;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -48,7 +48,6 @@ class AuthenticationHttpIntegrationTest
         extends PostgresIntegrationTestSupport {
 
     private HttpServer server;
-    private ExecutorService executor;
     private HttpClient httpClient;
     private ObjectMapper objectMapper;
     private DataSource dataSource;
@@ -72,7 +71,10 @@ class AuthenticationHttpIntegrationTest
                 );
 
         PasswordHasher passwordHasher =
-                new Argon2PasswordHasher();
+                new LimitedPasswordHasher(
+                        new Argon2PasswordHasher(),
+                        1
+                );
 
         SecureTokenGenerator tokenGenerator =
                 new SecureRandomTokenGenerator();
@@ -152,10 +154,7 @@ class AuthenticationHttpIntegrationTest
                 );
 
         server =
-                HttpServer.create(
-                        new InetSocketAddress(0),
-                        0
-                );
+                HttpServerConfig.createServer(0);
 
         server.createContext(
                 "/register",
@@ -177,13 +176,6 @@ class AuthenticationHttpIntegrationTest
                 logoutHandler
         );
 
-        executor =
-                Executors.newVirtualThreadPerTaskExecutor();
-
-        server.setExecutor(
-                executor
-        );
-
         server.start();
 
         port =
@@ -198,10 +190,7 @@ class AuthenticationHttpIntegrationTest
     void tearDown() {
         if (server != null) {
             server.stop(0);
-        }
-
-        if (executor != null) {
-            executor.close();
+            ((ExecutorService) server.getExecutor()).close();
         }
     }
 

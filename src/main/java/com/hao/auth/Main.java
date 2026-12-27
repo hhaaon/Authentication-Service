@@ -3,6 +3,7 @@ package com.hao.auth;
 import com.hao.auth.config.ApplicationConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hao.auth.config.DatabaseConfig;
+import com.hao.auth.config.HttpServerConfig;
 import com.hao.auth.http.LoginHandler;
 import com.hao.auth.http.LogoutHandler;
 import com.hao.auth.http.MeHandler;
@@ -16,9 +17,7 @@ import com.hao.auth.service.*;
 import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
 import java.time.Clock;
-import java.util.concurrent.Executors;
 
 
 public class Main {
@@ -68,8 +67,12 @@ public class Main {
         SessionRepository sessionRepository =
                 new JdbcSessionRepository(dataSource);
 
+        // Each hash keeps one processor busy, so more at once would not be faster.
         PasswordHasher passwordHasher =
-                new Argon2PasswordHasher();
+                new LimitedPasswordHasher(
+                        new Argon2PasswordHasher(),
+                        Runtime.getRuntime().availableProcessors()
+                );
 
         SecureTokenGenerator secureTokenGenerator =
                 new SecureRandomTokenGenerator();
@@ -158,10 +161,7 @@ public class Main {
                 );
 
         HttpServer server =
-                HttpServer.create(
-                        new InetSocketAddress(serverPort),
-                        0
-                );
+                HttpServerConfig.createServer(serverPort);
 
         server.createContext(
                 "/register",
@@ -181,10 +181,6 @@ public class Main {
         server.createContext(
                 "/logout",
                 logoutHandler
-        );
-
-        server.setExecutor(
-                Executors.newVirtualThreadPerTaskExecutor()
         );
 
         //starts server

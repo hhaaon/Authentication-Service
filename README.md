@@ -215,6 +215,7 @@ Services
 - `JdbcUserRepository` persists user records in PostgreSQL.
 - `JdbcSessionRepository` persists and validates session records.
 - `Argon2PasswordHasher` handles password hashing and verification.
+- `LimitedPasswordHasher` limits how many passwords are hashed at the same time.
 - `SecureRandomTokenGenerator` creates high-entropy authentication tokens.
 - `Sha256SecureTokenHasher` hashes session and CSRF tokens before persistence.
 
@@ -673,6 +674,9 @@ The focused tests cover important authentication behavior, including:
 - JSON `null` request handling
 - complete register → login → `/me` → logout flow
 - rejection of the old session after logout
+- a slow request not holding up the others
+- requests beyond the thread limit waiting for their turn
+- password hashes beyond their limit waiting for their turn
 
 ### Integration Tests
 
@@ -753,6 +757,16 @@ The application deliberately marks authentication cookies as `Secure`.
 
 The project therefore assumes HTTPS exists at the deployment boundary even though the Java application itself uses the built-in HTTP server.
 
+### Limits for Requests and Password Hashes
+
+The service handles requests with a pool of 32 threads.
+
+Each request can open its own PostgreSQL connection, and PostgreSQL allows 100 by default, so three application instances still fit. Further requests wait for a free thread.
+
+Password hashing has a lower limit: one hash per processor at the same time.
+
+Each Argon2id hash needs 19 MB of memory and keeps one processor busy. More at once would not be faster, but 32 logins would need about 600 MB, which is more than a small server can give.
+
 ## Known Limitations
 
 This project intentionally stops at a reasonable backend-authentication portfolio scope.
@@ -763,6 +777,7 @@ Known limitations include:
 - Does not terminate TLS directly.
 - Requires an HTTPS reverse proxy or equivalent TLS termination for browser deployment.
 - Uses `PGSimpleDataSource` rather than a production connection pool such as HikariCP.
+- Handles at most 32 requests at a time, so 32 very slow clients could occupy every thread. The reverse proxy in front should read complete requests before passing them on.
 - Has no email verification.
 - Has no password-reset flow.
 - Has no multi-factor authentication.
